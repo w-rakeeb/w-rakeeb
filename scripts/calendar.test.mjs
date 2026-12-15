@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {calendar,draw,iso} from './skyline.mjs';
+import {calendar,iso} from './calendar.mjs';
 
 function fixture(year,n,fn=()=>0) {
   return Array.from({length:n},(_,i)=>({date:iso(new Date(Date.UTC(year,0,i+1))),contributionCount:fn(i)}));
@@ -12,9 +12,6 @@ test('Partial year leaves future cells empty and preserves column sums',()=>{
   assert.equal(data.active,4);
   assert.equal(data.weeks[0].days[0].row,4);
   assert.equal(data.weeks[1].days[1].n,null);
-  assert.equal(draw(data),draw(data));
-  assert.doesNotMatch(draw(data,false),/@keyframes|animation:/);
-  assert.match(draw(data),/@keyframes/);
 });
 test('Leap year starting on Saturday includes both partial weeks',()=>{
   const data=calendar(2028,'2028-12-31',fixture(2028,366,()=>2));
@@ -22,12 +19,10 @@ test('Leap year starting on Saturday includes both partial weeks',()=>{
   assert.equal(data.total,732);
   assert.equal(data.active,366);
   assert.equal(data.weeks.at(-1).days[0].date,'2028-12-31');
-  assert.doesNotMatch(draw(data),/NaN|undefined|Infinity/);
 });
 test('A quiet January still renders, incomplete results do not',()=>{
   const data=calendar(2027,'2027-01-01',fixture(2027,1));
   assert.equal(data.total,0);
-  assert.doesNotMatch(draw(data),/NaN|undefined|Infinity/);
   assert.throws(()=>calendar(2027,'2027-01-02',fixture(2027,1)));
 });
 import {publicDays} from './public-days.mjs';
@@ -43,4 +38,24 @@ test('Public calendar joins counts by cell ID, including zero and singular',()=>
  assert.equal(stats.active,1);
  assert.equal(stats.weeks[0].days[1].n,1);
  assert.throws(()=>publicDays('<html>unavailable</html>'));
+});
+
+import {readFileSync} from 'node:fs';
+test('The rendered README links every panel and supplies still versions for all motion',()=>{
+ const md=readFileSync('README.md','utf8');
+ const images=[...md.matchAll(/<img width="[^"]+" src="[^"]+\/ui\/([\w-]+)\.svg\?v=[a-f0-9]+" alt="[^"]+">/g)];
+ assert.equal(images.length,21);
+ assert.equal(md.match(/<a href=/g).length,images.length);
+ let motionCount=0;
+ for(const [,name] of images){
+   const svg=readFileSync('assets/ui/'+name+'.svg','utf8');
+   assert.doesNotMatch(svg,/NaN|undefined|Infinity|<script|<foreignObject/);
+   if(svg.includes('@keyframes')){
+    motionCount++;
+    assert.ok(md.includes('/'+name+'-still.svg?v='));
+    const still=readFileSync('assets/ui/'+name+'-still.svg','utf8');
+    assert.doesNotMatch(still,/@keyframes|animation:|<animate/);
+   }
+ }
+ assert.equal(motionCount,11);
 });

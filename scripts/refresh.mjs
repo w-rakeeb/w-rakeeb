@@ -1,8 +1,11 @@
-import {createHash} from 'node:crypto';
+import {header,menu} from './hardware.mjs';
+import {showcase,shortcut} from './products.mjs';
+import {activity,codePanel,releasePanel,footer} from './data-panels.mjs';
+import {link} from './ui.mjs';
 import {publicDays} from './public-days.mjs';
 import {execFileSync} from 'node:child_process';
-import {readFileSync,writeFileSync} from 'node:fs';
-import {calendar,draw,iso} from './skyline.mjs';
+import {writeFileSync} from 'node:fs';
+import {calendar,iso} from './calendar.mjs';
 
 // The scheduled job uses GitHub's built-in repository token. Only request
 // aggregate days and public, original repositories. Never fetch commit text.
@@ -34,49 +37,39 @@ const html=execFileSync('curl',['-fsSL','--retry','3','--max-time','25','-H','Ac
 const chart=publicDays(html);
 const stats=calendar(year,today,chart.days);
 if(stats.total!==chart.totalContributions||!repos.length)throw Error('Incomplete GitHub snapshot');
-const languages=new Map();
-for(const repo of repos)if(repo.primaryLanguage){
-  const lang=repo.primaryLanguage.name;
-  languages.set(lang,(languages.get(lang)||0)+1);
-}
-const count=[...languages].sort(([a,n],[b,m])=>m-n||a.localeCompare(b,'en'))
-  .map(([name,n])=>`**${name}** (${n})`).join(' · ');
-const titles={
-  'call-scheduler-android':'Call Scheduler','dual-spotify':'Dual Spotify',
-  'dual-discord':'Dual Discord','dual-steam':'Dual Steam','running-services':'Running Services',
-  'mic-control-android':'Mic Control','wrakeeb-launcher':'Wrakeeb Launcher',
-  'brightness-control':'Brightness Control','vencord-auto-repair':'Vencord Auto Repair',
-  'Codex-Discord-Rich-Presence':'Codex Discord Rich Presence'
-};
 const releases=repos.filter(({latestRelease:r})=>r&&r.publishedAt&&!r.isDraft&&!r.isPrerelease)
- .sort((a,b)=>b.latestRelease.publishedAt.localeCompare(a.latestRelease.publishedAt)).slice(0,3)
- .map(({name,latestRelease:r})=>{
-   const date=new Date(r.publishedAt).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
-   const tag=r.tagName.replace(/[^a-zA-Z0-9._+/-]/g,'').slice(0,42);
-   return `- [**${titles[name]||name}** ${tag}](https://github.com/${login}/${name}/releases/tag/${encodeURIComponent(r.tagName).replaceAll('(','%28').replaceAll(')','%29')}) · ${date}`;
- }).join('\n');
-if(!releases||!count)throw Error('No releases or languages returned');
-const readme=readFileSync('README.md','utf8');
-const svg=draw(stats);
-const version=createHash('sha256').update(svg).digest('hex').slice(0,12);
-const base=`https://raw.githubusercontent.com/${login}/${login}/main/assets`;
-const blocks={
- calendar:`<a href="https://github.com/${login}?tab=overview&amp;from=${year}-01-01&amp;to=${today}">
-  <picture>
-    <source media="(prefers-reduced-motion: reduce)" srcset="${base}/still.svg?v=${version}">
-    <img src="${base}/year.svg?v=${version}" alt="${year} GitHub activity. ${stats.total} contributions across ${stats.active} days. Each tower represents one week.">
-  </picture>
-</a>`,
- languages:`Primary languages across ${[...languages.values()].reduce((sum,n)=>sum+n,0)} public projects, excluding forks and projects GitHub couldn’t classify.\n\n${count}`,
- releases
+ .sort((a,b)=>b.latestRelease.publishedAt.localeCompare(a.latestRelease.publishedAt)).slice(0,3);
+if(releases.length!==3)throw Error('Incomplete release history');
+
+const root='https://github.com/'+login, all=root+'?tab=repositories';
+const pages=['Projects','Activity','Code','Releases'];
+const featured=['PulseMute','dual-steam','StickyN','call-scheduler-android'];
+const extra=[
+ ['Codex-Discord-Rich-Presence','Codex Presence','Share selected Codex session details on Discord.'],
+ ['dual-discord','Dual Discord','Use two Discord profiles on Windows.'],
+ ['dual-spotify','Dual Spotify','Open two Spotify accounts on Windows.'],
+ ['mic-control-android','Mic Control','Keep a floating mic button in reach on Android.'],
+ ['running-services','Running Services','Inspect Android processes with Shizuku.'],
+ ['brightness-control','Brightness','Control brightness across multiple monitors.']
+];
+const row=(...links)=>{
+ const target=links.join('').match(/<a name="(\w+)"><\/a>/)?.[1];
+ const id=target?' id="'+target+'"':'';
+ return '<div'+id+'>'+links.join('').replace(/<a name="\w+"><\/a>/,'')+'</div>';
 };
-let updated=readme;
-for(const [key,body] of Object.entries(blocks)){
- const start='<!-- '+key+' -->', end='<!-- /'+key+' -->';
- if(updated.split(start).length!==2||updated.split(end).length!==2||updated.indexOf(start)>updated.indexOf(end))throw Error('Invalid README block '+key);
- updated=updated.slice(0,updated.indexOf(start)+start.length)+'\n'+body+'\n'+updated.slice(updated.indexOf(end));
-}
-writeFileSync('assets/year.svg',svg);
-writeFileSync('assets/still.svg',draw(stats,false));
-writeFileSync('README.md',updated);
+const apps=showcase().map((art,i)=>link(art,root+'/'+featured[i],50,i===0?'projects':''));
+const more=extra.map(([repo,label,summary],i)=>link(shortcut(i,label,label+'. '+summary),root+'/'+repo,33.3));
+const updateRows=releases.map((r,i)=>link(releasePanel(r,i),root+'/'+r.name+'/releases/tag/'+encodeURIComponent(r.latestRelease.tagName),100,i===0?'releases':''));
+const blocks=[
+ '<!-- Generated by scripts/refresh.mjs. Each linked panel has an accessible description and a reduced-motion version where needed. -->',
+ row(link(header(),'https://wrakeeb.my.id/')),
+ row(...pages.map(name=>link(menu(name),'#user-content-'+name.toLowerCase(),25))),
+ row(...apps.slice(0,2)),row(...apps.slice(2)),
+ row(...more.slice(0,3)),row(...more.slice(3)),
+ row(link(activity(stats),root+'?tab=overview&from='+year+'-01-01&to='+today,100,'activity')),
+ row(link(codePanel(repos),all,100,'code')),
+ ...updateRows.map(r=>row(r)),
+ row(link(footer(),all))
+];
+writeFileSync('README.md',blocks.join('\n\n')+'\n');
 console.log(year,stats.total,'contributions,',stats.active,'active days,',repos.length,'projects');
