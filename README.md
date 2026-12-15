@@ -5,8 +5,8 @@ I’m **Ra Kib**. I build Windows and Android apps under the name **[Wrakeeb](ht
 <!-- calendar -->
 <a href="https://github.com/w-rakeeb?tab=overview&amp;from=2026-01-01&amp;to=2026-12-15">
   <picture>
-    <source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/w-rakeeb/w-rakeeb/main/assets/still.svg?v=0a5d5b9057bc">
-    <img src="https://raw.githubusercontent.com/w-rakeeb/w-rakeeb/main/assets/year.svg?v=0a5d5b9057bc" alt="2026 GitHub activity. 287 contributions across 54 days. Each tower represents one week.">
+    <source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/w-rakeeb/w-rakeeb/main/assets/still.svg?v=1a6c79e662b8">
+    <img src="https://raw.githubusercontent.com/w-rakeeb/w-rakeeb/main/assets/year.svg?v=1a6c79e662b8" alt="2026 GitHub activity. 288 contributions across 54 days. Each tower represents one week.">
   </picture>
 </a>
 <!-- /calendar -->
