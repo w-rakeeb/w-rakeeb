@@ -3,7 +3,12 @@
 I’m **Ra Kib**. I build Windows and Android apps under the name **[Wrakeeb](https://wrakeeb.my.id/)**. I like keeping the controls I use most within reach, even when my hands are on a gamepad.
 
 <!-- calendar -->
-[![2026 GitHub activity. 287 contributions across 54 days. Each tower represents one week.](assets/year.svg)](https://github.com/w-rakeeb?tab=overview&from=2026-01-01&to=2026-12-15)
+<a href="https://github.com/w-rakeeb?tab=overview&amp;from=2026-01-01&amp;to=2026-12-15">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/w-rakeeb/w-rakeeb/main/assets/still.svg?v=0a5d5b9057bc">
+    <img src="https://raw.githubusercontent.com/w-rakeeb/w-rakeeb/main/assets/year.svg?v=0a5d5b9057bc" alt="2026 GitHub activity. 287 contributions across 54 days. Each tower represents one week.">
+  </picture>
+</a>
 <!-- /calendar -->
 
 ### On my desktop

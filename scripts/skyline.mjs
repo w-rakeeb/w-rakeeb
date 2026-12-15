@@ -20,7 +20,7 @@ export function calendar(year, through, days) {
   return {weeks,year,active,total,peak};
 }
 
-export function draw({weeks,year,active,total,peak}) {
+export function draw({weeks,year,active,total,peak},animate=true) {
   const width=1280, base=241, step=22, left=(width-weeks.length*step)/2;
   const max=Math.max(1,...weeks.map(w=>w.sum));
   // Leave the counters clear even if January becomes the busiest month.
@@ -115,5 +115,6 @@ text{font-family:Arial,Helvetica,sans-serif}
   out+='<g class="large">'+label(53,493,'Tower height shows weekly activity',23,'#c7bdbc');
   out+=label(882,493,'Less',22,'#d5c9c6')+label(1174,493,'More',22,'#d5c9c6');
   levels.forEach((c,i)=>out+=rect(956+i*42,474,34,18,c,' rx="3"'));
+  if(!animate) out=out.replace(/@keyframes clouds[\s\S]*?(?=<\/style>)/,'');
   return out+'</g></g></svg>\n';
 }

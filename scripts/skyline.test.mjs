@@ -13,6 +13,8 @@ test('Partial year leaves future cells empty and preserves column sums',()=>{
   assert.equal(data.weeks[0].days[0].row,4);
   assert.equal(data.weeks[1].days[1].n,null);
   assert.equal(draw(data),draw(data));
+  assert.doesNotMatch(draw(data,false),/@keyframes|animation:/);
+  assert.match(draw(data),/@keyframes/);
 });
 test('Leap year starting on Saturday includes both partial weeks',()=>{
   const data=calendar(2028,'2028-12-31',fixture(2028,366,()=>2));

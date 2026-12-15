@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import {publicDays} from './public-days.mjs';
 import {execFileSync} from 'node:child_process';
 import {readFileSync,writeFileSync} from 'node:fs';
@@ -56,8 +57,16 @@ const releases=repos.filter(({latestRelease:r})=>r&&r.publishedAt&&!r.isDraft&&!
  }).join('\n');
 if(!releases||!count)throw Error('No releases or languages returned');
 const readme=readFileSync('README.md','utf8');
+const svg=draw(stats);
+const version=createHash('sha256').update(svg).digest('hex').slice(0,12);
+const base=`https://raw.githubusercontent.com/${login}/${login}/main/assets`;
 const blocks={
- calendar:`[![${year} GitHub activity. ${stats.total} contributions across ${stats.active} days. Each tower represents one week.](assets/year.svg)](https://github.com/${login}?tab=overview&from=${year}-01-01&to=${today})`,
+ calendar:`<a href="https://github.com/${login}?tab=overview&amp;from=${year}-01-01&amp;to=${today}">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="${base}/still.svg?v=${version}">
+    <img src="${base}/year.svg?v=${version}" alt="${year} GitHub activity. ${stats.total} contributions across ${stats.active} days. Each tower represents one week.">
+  </picture>
+</a>`,
  languages:`Primary languages across ${[...languages.values()].reduce((sum,n)=>sum+n,0)} public projects, excluding forks and projects GitHub couldn’t classify.\n\n${count}`,
  releases
 };
@@ -67,6 +76,7 @@ for(const [key,body] of Object.entries(blocks)){
  if(updated.split(start).length!==2||updated.split(end).length!==2||updated.indexOf(start)>updated.indexOf(end))throw Error('Invalid README block '+key);
  updated=updated.slice(0,updated.indexOf(start)+start.length)+'\n'+body+'\n'+updated.slice(updated.indexOf(end));
 }
-writeFileSync('assets/year.svg',draw(stats));
+writeFileSync('assets/year.svg',svg);
+writeFileSync('assets/still.svg',draw(stats,false));
 writeFileSync('README.md',updated);
 console.log(year,stats.total,'contributions,',stats.active,'active days,',repos.length,'projects');
