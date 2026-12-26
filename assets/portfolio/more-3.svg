@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="333" height="50" viewBox="0 0 333 50" role="img" aria-label="Mic Control · Floating microphone controls on Android.">
-<title>Mic Control · Floating microphone controls on Android.</title>
-<style>text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.018em}.compact{display:none}@media(max-width:190px){.compact{display:inline}.wide{display:none}}</style>
-<rect x="0" y="0" width="333" height="50" rx="13" fill="#181d24" /><rect x="317" y="0" width="16" height="50" rx="0" fill="#181d24" /><g class="wide"><g transform="translate(20 10) scale(0.6041666666666666)"><path fill="#212429"
-        d="M11,0H37Q48,0 48,11V37Q48,48 37,48H11Q0,48 0,37V11Q0,0 11,0Z"/><path fill="#EEEFF2"
-        d="M24,10a5.5,5.5 0,0 1,5.5 5.5v8a5.5,5.5 0,0 1,-11 0v-8a5.5,5.5 0,0 1,5.5 -5.5z"/><path fill="none" stroke="#EEEFF2"
-        stroke-width="2.7" stroke-linecap="round"
-        d="M14.5,22.5v1.5a9.5,9.5 0,0 0,19 0v-1.5M24,34v4M20,38h8"/></g><text x="60" y="32" font-size="20" fill="#dce0e6" font-weight="500" text-anchor="start" >Mic Control</text><g transform="translate(295 16) scale(1.125)"><g fill="#919aa7"><path d="M4.53 4.75A.75.75 0 0 1 5.28 4h6.01a.75.75 0 0 1 .75.75v6.01a.75.75 0 0 1-1.5 0v-4.2l-5.26 5.261a.749.749 0 0 1-1.275-.326.749.749 0 0 1 .215-.734L9.48 5.5h-4.2a.75.75 0 0 1-.75-.75Z"></path></g></g></g><g class="compact"><text x="166.5" y="35" font-size="35" fill="#f2f4f7" font-weight="600" text-anchor="middle" >Mic Control</text></g></svg>

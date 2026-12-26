@@ -1,59 +1,71 @@
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
-import { createHash } from 'node:crypto';
+import {readFileSync, writeFileSync, mkdirSync} from 'node:fs';
+import {createHash} from 'node:crypto';
 
 const read = name => JSON.parse(readFileSync(new URL(name + '.json', import.meta.url), 'utf8'));
 const titles = read('titles'), symbols = read('octicons'), marks = read('marks');
-export const paper = '#f2f4f7', muted = '#b1b8c2', quiet = '#919aa7', bg = '#15191f';
-export const accent = '#ff806d', honey = '#ffbd71';
-export const esc = s => String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+export const paper='#f2f4f7', muted='#b7bec8', bg='#15191f';
+const esc = s => String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 export const repeat = (n,fn) => Array.from({length:n},(_,i)=>fn(i)).join('');
-export const rect = (x,y,w,h,r,c,attrs='') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${c}" ${attrs}/>`;
+export const rect = (x,y,w,h,r,c) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${c}"/>`;
 export const dot = (x,y,r,c) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
 export const at = (x,y,k,body) => `<g transform="translate(${x} ${y}) scale(${k})">${body}</g>`;
 export const motion = (cls,body,delay=0,attrs='') => `<g class="${cls}" style="animation-delay:${delay}s" ${attrs}>${body}</g>`;
-export const text = (x,y,s,size=21,c=paper,weight=400,anchor='start',attrs='') =>
-  `<text x="${x}" y="${y}" font-size="${size}" fill="${c}" font-weight="${weight}" text-anchor="${anchor}" ${attrs}>${esc(s)}</text>`;
-export function title(x,y,s,size,c=paper) {
+export const text = (x,y,s,size=21,c=paper,weight=400,anchor='start') =>
+  `<text x="${x}" y="${y}" font-size="${size}" fill="${c}" font-weight="${weight}" text-anchor="${anchor}">${esc(s)}</text>`;
+export function title(x,y,s,size) {
   if(!titles[s]) throw Error('Missing title: '+s);
-  return at(x,y,size/100,`<path fill="${c}" d="${titles[s]}"/>`);
+  return at(x,y,size/100,`<path fill="${paper}" d="${titles[s]}"/>`);
 }
-export function icon(name,x,y,size=20,color=muted) {
+export function icon(name,x,y,size=20) {
   const {d,w}=symbols[name];
-  return at(x,y,size/Math.max(w,16),`<g fill="${color}">${d}</g>`);
+  return at(x,y,size/Math.max(w,16),`<g fill="${muted}">${d}</g>`);
 }
 export function mark(name,x,y,size) {
   const {dim,svg,png}=marks[name];
-  if(svg) return at(x,y,size/dim,svg);
+  if(svg)return at(x,y,size/dim,svg);
   return `<image x="${x}" y="${y}" width="${size}" height="${size}" href="data:image/png;base64,${png}"/>`;
 }
 export const bySize = (large,small) => '<g class="wide">'+large+'</g><g class="compact">'+small+'</g>';
-export const arrow = (x,y,size=20,c=muted)=>icon('arrow-up-right',x,y,size,c);
-export const frame = (w,h,c=bg) => rect(0,0,w,h,13,c);
-// Adjacent linked images share a surface with square inner edges.
-export function strip(w,h,pos,c=bg) {
-  return frame(w,h,c)+(pos==='first'?'':rect(0,0,16,h,0,c))+(pos==='last'?'':rect(w-16,0,16,h,0,c));
-}
-const base='assets/portfolio/';
+export const arrow = (x,y,size=20)=>icon('arrow-up-right',x,y,size);
+export const frame = (w,h,c=bg) => rect(0,0,w,h,16,c);
+
+const base='assets/readme/';
 mkdirSync(base,{recursive:true});
-export function panel(name,w,h,alt,art,animation='') {
-  const start=`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(alt)}">
+
+// SVG media queries handle type at tablet widths. Phone artwork can change the
+// aspect ratio as well, leaving room for larger text and a larger tap target.
+export function panel(name,w,h,alt,art,animation='',phone=null) {
+  const digest=createHash('sha256');
+  function emit(id,height,body){
+    const start=`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${height}" viewBox="0 0 ${w} ${height}" role="img" aria-label="${esc(alt)}">
 <title>${esc(alt)}</title>
-<style>text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.018em}.compact{display:none}@media(max-width:${Math.round(w*.57)}px){.compact{display:inline}.wide{display:none}}</style>
+<style>text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.014em}.compact{display:none}@media(max-width:${Math.round(w*.57)}px){.compact{display:inline}.wide{display:none}}</style>
 `;
-  const still=start+art+'</svg>\n';
-  const animated=animation?start+'<style>@media(prefers-reduced-motion:no-preference){'+animation+'}</style>\n'+art+'</svg>\n':still;
-  if(/NaN|undefined|Infinity/.test(animated)) throw Error('Invalid panel '+name);
-  writeFileSync(base+name+'.svg',animated);
-  if(animation)writeFileSync(base+name+'-still.svg',still);
-  const hash=createHash('sha256').update(animated).digest('hex').slice(0,12);
-  return {name,alt,hash,moving:!!animation};
+    const end=body+'</svg>\n';
+    const css=animation?'<style>@media(prefers-reduced-motion:no-preference){'+animation+'}</style>\n':'';
+    const svg=start+css+end;
+    if(/NaN|undefined|Infinity/.test(svg))throw Error('Invalid image '+id);
+    writeFileSync(base+id+'.svg',svg);
+    if(animation)writeFileSync(base+id+'-still.svg',start+end);
+    digest.update(svg);
+  }
+  emit(name,h,art);
+  if(phone)emit(name+'-phone',phone.height,phone.art);
+  return {name,alt,hash:digest.digest('hex').slice(0,12),moving:!!animation,phone:!!phone};
 }
-export function link(asset,href,width=100) {
-  const url='https://raw.githubusercontent.com/w-rakeeb/w-rakeeb/main/'+base+asset.name;
-  const source=asset.moving?`<source media="(prefers-reduced-motion: reduce)" srcset="${url}-still.svg?v=${asset.hash}">`:'';
-  const img=`<img width="${width}%" src="${url}.svg?v=${asset.hash}" alt="${esc(asset.alt)}">`;
-  return `<a href="${esc(href)}"><picture>${source}${img}</picture></a>`;
+
+export function link(asset,href,width=100){
+  const stem='https://raw.githubusercontent.com/w-rakeeb/w-rakeeb/main/'+base+asset.name;
+  const url=suffix=>stem+suffix+'.svg?v='+asset.hash;
+  const source=(media,suffix)=>`<source media="${media}" srcset="${url(suffix)}">`;
+  const mobile='(max-width: 480px)',reduce='(prefers-reduced-motion: reduce)';
+  let sources='';
+  if(asset.phone){
+    if(asset.moving)sources+=source(mobile+' and '+reduce,'-phone-still');
+    sources+=source(mobile,'-phone');
+  }
+  if(asset.moving)sources+=source(reduce,'-still');
+  const img=`<img width="${width}%" src="${url('')}" alt="${esc(asset.alt)}">`;
+  return `<a href="${esc(href)}"><picture>${sources}${img}</picture></a>`;
 }
-export function row(id,...links) {
-  return '<div'+(id?' id="'+id+'"':'')+'>'+links.join('')+'</div>';
-}
+export const row=(...links)=>'<div>'+links.join('')+'</div>';

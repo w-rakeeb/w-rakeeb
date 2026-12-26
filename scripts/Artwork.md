@@ -1,10 +1,9 @@
-# Portfolio artwork
+# Profile graphics
 
-The profile uses local SVGs. The refresh job renders both animated and reduced-motion versions without contacting a font or icon service.
+The Wrakeeb W and the annual calendar share the same square grid. Each app links to its repository. The waveform and switch illustrate the apps. The graphics include still versions for reduced motion and taller versions for small screens.
 
-- Navigation and utility glyphs come from [Primer Octicons](https://github.com/primer/octicons) 19.44.0. See [the MIT license](Octicons-LICENSE.txt).
-- Display lettering uses outlines of [Manrope](https://github.com/sharanda/manrope) ExtraBold. See [the SIL Open Font License](Manrope-LICENSE.txt).
-- The [NectarLink mark](https://github.com/thtbee/nectarlink/blob/main/assets/brand/icon-flat.svg) identifies the upstream project. The selector illustrates the [screen-sharing options in pull request 1484](https://github.com/thtbee/nectarlink/pull/1484). Source and [license](https://github.com/thtbee/nectarlink/blob/main/LICENSE) belong to the upstream project.
-- Other app marks are small copies or adaptations of the icons in the respective [Wrakeeb repositories](https://github.com/w-rakeeb?tab=repositories). The product cards are illustrative previews. Each one opens the corresponding repository.
+- The app artwork comes from [PulseMute](https://github.com/w-rakeeb/PulseMute/tree/main/Logo), [Dual Steam](https://github.com/w-rakeeb/dual-steam/tree/main/Assets) and the [NectarLink brand files](https://github.com/thtbee/nectarlink/blob/main/assets/brand/icon-flat.svg). See the [upstream license](https://github.com/thtbee/nectarlink/blob/main/LICENSE).
+- Link arrows come from [Primer Octicons](https://github.com/primer/octicons) 19.44.0 under the [MIT license](Octicons-LICENSE.txt).
+- Display lettering uses [Manrope](https://github.com/sharanda/manrope) ExtraBold outlines under the [SIL Open Font License](Manrope-LICENSE.txt).
 
-Edit the layouts in profile.mjs, products.mjs and data-panels.mjs. Run `node scripts/refresh.mjs` with GitHub CLI authentication, then `node --test scripts/calendar.test.mjs` from the repository root. The refresh writes README.md and assets/portfolio.
+Edit profile.mjs, products.mjs and data-panels.mjs for layout changes. From the repository root, run `node scripts/refresh.mjs` with GitHub CLI authentication and then `node --test scripts/calendar.test.mjs`. The workflow regenerates README.md and assets/readme from public data.
