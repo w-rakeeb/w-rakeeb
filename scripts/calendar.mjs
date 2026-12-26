@@ -1,5 +1,11 @@
 // Weeks run Sunday to Saturday. A complete year can occupy 53 or 54 columns.
 export const iso = d => d.toISOString().slice(0,10);
+// GitHub can already show commits from the next local day before midnight UTC.
+const localDate=new Intl.DateTimeFormat('en-CA',{
+  timeZone:'Asia/Dhaka',year:'numeric',month:'2-digit',day:'2-digit'
+});
+export const profileDay = date => localDate.format(date);
+
 export function calendar(year, through, days) {
   const first = Date.UTC(year,0,1), offset = new Date(first).getUTCDay();
   const count = (Date.UTC(year+1,0,1)-first)/86400000;

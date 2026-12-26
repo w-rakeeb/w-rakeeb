@@ -1,11 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {languageCounts} from './data-panels.mjs';
-import {calendar,iso} from './calendar.mjs';
+import {calendar,iso,profileDay} from './calendar.mjs';
 
 function fixture(year,n,fn=()=>0) {
   return Array.from({length:n},(_,i)=>({date:iso(new Date(Date.UTC(year,0,i+1))),contributionCount:fn(i)}));
 }
+test('A commit after local midnight counts even while the runner is on the previous UTC day',()=>{
+  const before=profileDay(new Date('2026-12-26T17:59:59Z'));
+  const after=profileDay(new Date('2026-12-26T18:00:00Z'));
+  assert.equal(before,'2026-12-26');
+  assert.equal(after,'2026-12-27');
+  const days=fixture(2026,361,i=>i===360?1:0);
+  assert.equal(calendar(2026,before,days).total,0);
+  assert.equal(calendar(2026,after,days).total,1);
+  assert.equal(profileDay(new Date('2026-12-31T18:00:00Z')),'2027-01-01');
+});
 test('Partial year leaves future cells empty and preserves column sums',()=>{
   const data=calendar(2026,'2026-01-04',fixture(2026,4,i=>i+1));
   assert.deepEqual(data.weeks.slice(0,2).map(w=>w.sum),[6,4]);

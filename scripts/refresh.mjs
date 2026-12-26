@@ -5,11 +5,11 @@ import {link,row} from './ui.mjs';
 import {publicDays} from './public-days.mjs';
 import {execFileSync} from 'node:child_process';
 import {writeFileSync} from 'node:fs';
-import {calendar,iso} from './calendar.mjs';
+import {calendar,profileDay} from './calendar.mjs';
 
 // Only public project metadata and aggregate activity are rendered.
 const login='w-rakeeb';
-const today=iso(new Date()), year=Number(today.slice(0,4));
+const today=profileDay(new Date()), year=Number(today.slice(0,4));
 const q=`query($after:String){
   user(login:"${login}"){
     allPublic:repositories(privacy:PUBLIC,ownerAffiliations:OWNER,first:1){totalCount}
