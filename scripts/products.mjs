@@ -1,123 +1,94 @@
-import {panel,at,group,rect,circle,path,stroke,text,title,gradient,light,repeat,motion,mic,arrow,icon,white,grey,red} from './ui.mjs';
+import {panel,strip,at,rect,dot,text,title,repeat,motion,arrow,icon,mark,bySize,paper,muted,quiet,accent,bg} from './ui.mjs';
 
-const css=`.mini{display:none}@media(max-width:285px){.mini{display:inline}.wide{display:none}}`;
-const groupSize=(wide,mini)=>'<g class="wide">'+wide+'</g><g class="mini">'+mini+'</g>';
-function card(name,key,copy,platform,bg,art,styles,extra=''){
- const lines={
-  pulse:['Mute your mic','from a controller.'],
-  steam:['Two accounts,','one game library.'],
-  sticky:['Pin paper notes','to your desktop.'],
-  calls:['Plan calls and','wake-up routines.']
- }[key];
- const head=groupSize(
-   title(25,53,name,33)+text(26,105,lines[0],21,'#ceced2')+text(26,134,lines[1],21,'#ceced2'),
-   title(25,56,name,43)+text(26,107,platform,37,'#ceced2'))+arrow(438,30,22,'#dedee2');
- const scene=key==='calls'?art:
-   key==='sticky'?at(198,-19,.64,art):
-   key==='steam'?at(191,-4,.59,art):at(191,2,.60,art);
- const compact=scene+head;
- return panel(key,500,223,name+' · '+platform+'. '+copy,
-   '<defs><clipPath id="box">'+rect(0,0,488,215,21,'white')+'</clipPath>'+extra+'</defs>'+
-   group('translate(6 3)',rect(0,0,488,215,21,bg)+compact,'clip-path="url(#box)"'),styles,css);
+const inset='#0e1116';
+const surface=(w,h)=>rect(0,0,w,h,10,inset,'stroke="#2b3038" stroke-width="1.3"');
+// Small screens keep one working detail from each desktop demo.
+function detail(key){
+  if(key==='pulse')return at(399,26,1,repeat(9,i=>{
+    const h=[11,23,14,31,19,38,15,23,11][i];
+    return motion('level',rect(8*i,75-h/2,4.5,h,2,'#e7a299'),-((i*7)%19)/10);
+  }));
+  if(key==='dual')return at(400,84,1.7,
+    rect(0,0,38,20,10,'#373e49')+
+    motion('switch',rect(0,0,38,20,10,'#547dc7'))+
+    motion('knob',dot(28,10,7,paper)));
+  if(key==='note')return at(422,83,1,
+    rect(0,0,37,37,9,'none','stroke="#9e926b" stroke-width="3"')+
+    motion('checked',icon('check',3,3,31,'#ffda78'),.45));
+  return text(384,114,'07',33,'#efb78f',600)+motion('colon',text(418,113,':',30,paper,600))+
+    text(427,114,'30',33,'#efb78f',600);
+}
+function card(name,key,description,platform,copy,demo,right,animation) {
+  const dx=right?4:0;
+  const face=rect(dx,0,496,149,13,bg);
+  const desktop=mark(key,24,22,38)+title(74,51,name,27)+
+    text(25,91,copy[0],20,muted)+text(25,117,copy[1],20,muted)+at(278,17,1,demo);
+  const small=mark(key,21,20,48)+title(83,55,name,37)+
+    text(24,118,{'pulse':'Controller mic mute','dual':'Two Steam accounts','note':'Desktop notes','calls':'Android reminders'}[key],33,muted,500)+detail(key);
+  return panel(key,500,149,`${name} for ${platform}. ${description} Open repository.`,face+at(dx,0,1,bySize(desktop,small)),animation);
 }
 
 function pulse(){
- const waves=repeat(43,i=>{
-   const x=33+i*10;
-   const h=12+Math.round((1+Math.sin(i*1.73))*(i%3?31:43));
-   return motion('wave',rect(x,224-h/2,4.5,h,2.25,i%3===0?'#ff9d90':'#ff523f'),-(i*13%31)*.037);
- });
- const ring=repeat(3,i=>motion('ripple',circle(244,224,64,'none','stroke="#ff7966" stroke-width="2"'),-i*1.1,'opacity="0"'));
- const button=circle(244,224,70,'#231418','stroke="#80302c" stroke-width="2"')+
- circle(244,224,60,'url(#btn)')+mic(244,224,1.45,white)+
- motion('cross',stroke('M220 249L268 199','#ed4137',13)+stroke('M220 249L268 199',white,6),0,'opacity="0"');
- return card('PulseMute','pulse','Mute your mic from a controller.','Windows','#1c1518',
- rect(-40,80,560,300,0,'url(#glow)')+ring+motion('audio',waves)+motion('push',button),`
- @keyframes pulse{0%,100%{transform:scaleY(.21)}40%{transform:scaleY(1.16)}70%{transform:scaleY(.6)}}
- @keyframes hush{0%,52%,92%,100%{transform:scaleY(1)}57%,86%{transform:scaleY(.045)}}
- @keyframes cross{0%,54%,91%,100%{opacity:0}56%,88%{opacity:1}}
- @keyframes push{0%,50%,61%,84%,96%,100%{transform:scale(1)}55%,89%{transform:scale(.88)}}
- @keyframes ripple{0%{opacity:.6;transform:scale(.95)}85%,100%{opacity:0;transform:scale(1.7)}}
- .wave,.audio,.push,.ripple{transform-origin:244px 224px}
- .wave{animation:pulse 1.2s ease-in-out infinite}.audio{animation:hush 5.6s ease-in-out infinite}
- .cross{animation:cross 5.6s infinite}.push{animation:push 5.6s ease-in-out infinite}
- .ripple{animation:ripple 3.3s ease-out infinite}`,
- gradient('btn',['#ff674e','#e02f2a'])+light('glow','#d8241e',.3));
+  const wave=repeat(31,i=>{
+    const h=7+Math.round(26*Math.abs(Math.cos(i*.66)*Math.sin(i*.27)));
+    return motion('level',rect(16+5.55*i,75-h/2,3.4,h,1.5,'#e7a299'),-((i*7)%19)/10);
+  });
+  const demo=surface(195,114)+
+    dot(20,26,4.5,accent)+text(34,32,'Microphone',17,paper,600)+
+    icon('sliders',160,18,16,quiet)+wave;
+  return card('PulseMute','pulse','Mute your mic with a controller or hotkey.','Windows',
+    ['Mute your mic from a','controller or hotkey.'],demo,false,`
+    @keyframes level{0%,100%{transform:scaleY(.48)}38%{transform:scaleY(1.12)}76%{transform:scaleY(.7)}}
+    .level{transform-origin:0 75px;animation:level 2.4s ease-in-out infinite}`);
 }
-
 function dual(){
- function account(second){
-   const shade=second?'#8d9cb6':'#84b9ff';
-   const name=second?'Second Steam':'Main Steam';
-   const row=rect(0,0,374,82,19,'#222939','stroke="#485268" stroke-width="1.4"')+
-    circle(43,41,25,second?'#414753':'#194d8d')+
-    circle(43,35,8,'#eff4ff')+path('M29 53C30 40 56 40 57 53Q43 65 29 53','#eff4ff')+
-    text(85,49,name,23,white,600)+rect(293,27,57,30,15,'#3a4253')+
-    motion('track',rect(293,27,57,30,15,shade),second?-2.4:0)+
-    motion('thumb',circle(335,42,11,'white'),second?-2.4:0);
-   return at(57,second?232:137,1,motion(second?'slide2':'slide1',row));
- }
- return card('Dual Steam','steam','Two accounts, one game library.','Windows','#131a27',
- rect(20,65,500,340,0,'url(#steam)')+account(false)+account(true),`
- @keyframes toggle{0%,30%,58%,100%{transform:translateX(0)}36%,52%{transform:translateX(-27px)}}
- @keyframes track{0%,30%,58%,100%{opacity:1}36%,52%{opacity:0}}
- @keyframes drift{0%,100%{transform:translateX(-9px)}50%{transform:translateX(9px)}}
- .slide1{animation:drift 6s ease-in-out infinite}.slide2{animation:drift 6s ease-in-out infinite reverse}
- .thumb{animation:toggle 7s ease-in-out infinite}.track{animation:track 7s ease-in-out infinite}`,light('steam','#2b67c8',.4));
+  function account(second){
+    const y=second?81:33;
+    return text(14,y+6,second?'Second Steam':'Main Steam',16,paper,500)+
+      rect(143,y-10,38,20,10,'#373e49')+
+      (second?motion('switch',rect(143,y-10,38,20,10,'#547dc7')):rect(143,y-10,38,20,10,'#547dc7'))+
+      motion(second?'knob':'fixed',dot(171,y,7,paper));
+  }
+  const demo=surface(195,114)+account(false)+rect(12,56,171,1,0,'#2a3037')+account(true);
+  return card('Dual Steam','dual','Run two Steam accounts with a shared game library.','Windows',
+    ['Two Steam accounts,','one game library.'],demo,true,`
+    @keyframes knob{0%,18%,100%{transform:translateX(-18px)}22%,96%{transform:translateX(0)}}
+    @keyframes switch{0%,18%,100%{opacity:0}22%,96%{opacity:1}}
+    .knob{animation:knob 12s ease-in-out infinite}.switch{animation:switch 12s ease-in-out infinite}`);
 }
-
-function sticky(){
- const todo=(y,label,idx)=>{
-  const delay=-idx*1.05;
-  return rect(22,y-17,19,19,5,'none','stroke="#655120" stroke-width="2"')+
-   text(55,y,label,21,'#312509',600)+
-   motion('check',stroke('M25 '+(y-9)+'l5 6 13-16','#332912',3.3,'stroke-dasharray="31"'),delay)+
-   motion('done',stroke('M53 '+(y-7)+'h'+[128,142,130][idx],'#755921',2.5,'stroke-dasharray="150"'),delay);
- };
- const stack=at(125,135,1,group('rotate(-12 125 120)',rect(-11,3,249,246,8,'#93b4ff'))+
- group('rotate(13 125 120)',rect(22,8,245,240,9,'#ffa796'))+
- group('rotate(-3 125 120)',motion('paper',rect(0,0,251,245,7,'url(#note)')+
- rect(19,18,10,10,5,'#b98213')+rect(36,18,10,10,5,'#b98213')+stroke('M207 23h22M218 12v22','#634508',3)+
- text(22,72,'Before release',26,'#322309',700)+todo(117,'Test hotkeys',2)+todo(154,'Check updates',1)+todo(187,'Publish build',0))));
- return card('StickyN','sticky','Pin paper notes to your desktop.','Windows','#1c1b17',
- rect(0,92,480,350,0,'url(#sunny)')+stack,`
- @keyframes write{0%,10%,96%,100%{stroke-dashoffset:31}20%,90%{stroke-dashoffset:0}}
- @keyframes strike{0%,20%,96%,100%{stroke-dashoffset:150}31%,90%{stroke-dashoffset:0}}
- @keyframes paper{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
- .paper{animation:paper 6s ease-in-out infinite}.check{animation:write 7s ease-in-out infinite}.done{animation:strike 7s ease-in-out infinite}`,
- gradient('note',['#ffe798','#f9ca53'])+light('sunny','#c1942e',.28));
+function note(){
+  function task(s,y,i){
+    return rect(16,y-13,16,16,4,'none','stroke="#9e926b" stroke-width="1.4"')+
+      motion('checked',icon('check',17,y-13,15,'#ffda78'),i*.45)+
+      text(43,y,s,16,'#eee9da',500);
+  }
+  const demo=rect(0,0,195,114,10,'#23211c','stroke="#423d2e"')+
+    rect(16,15,49,3,1.5,'#dbbf6f')+icon('pin',160,10,17,'#e7d697')+
+    task('Test hotkeys',51,0)+task('Check updates',76,1)+task('Publish build',101,2);
+  return card('StickyN','note','Pin portable paper notes to your Windows desktop.','Windows',
+    ['Keep notes pinned','on your desktop.'],demo,false,`
+    @keyframes check{0%,8%,100%{opacity:0}11%,88%{opacity:1}}
+    .checked{animation:check 14s ease-in-out infinite}`);
 }
-
 function calls(){
- const dial=repeat(59,i=>group('rotate('+(-87+i*3)+' 295 310)',stroke('M295 148v'+(i%5?6:13),'#e3b59e',i%5?1.6:2.6,'opacity=".53"')));
- const art=rect(0,57,488,159,0,'url(#dawn)')+
-  at(158,9,.70,dial+motion('sun',rect(117,94,356,308,0,'url(#sunlight)')+circle(295,229,60,'#ffcc94')))+
-  path('M0 169Q73 149 200 177T359 166T488 139V216H0Z','#92594a')+
-  motion('ridge',path('M-50 182Q77 161 201 188T404 181T560 158V220H-50Z','#613e3c'))+
-  path('M0 188Q89 172 167 194T352 192T488 176V216H0Z','#392931')+
-  at(12,35,.86,rect(256,64,147,54,27,'#201b21','stroke="#7a5c53" stroke-width="1.5"')+
-  text(272,101,'07',27,'#ffdab9',700)+motion('tick',text(304,100,':',26,'#ffdab9',700))+text(314,101,'30',27,'#ffdab9',700)+text(351,100,'AM',17,'#fac08f',700));
- return card('Call Scheduler','calls','Plan calls and wake-up routines.','Android','#201b21',art,`
- @keyframes sun{0%,100%{transform:translateY(53px)}50%{transform:translateY(-32px)}}
- @keyframes ridge{0%,100%{transform:translateX(-25px)}50%{transform:translateX(21px)}}
- @keyframes tick{0%,45%,100%{opacity:1}55%,95%{opacity:.18}}
- .tick{animation:tick 2s linear infinite}.sun{animation:sun 9s ease-in-out infinite}.ridge{animation:ridge 9s ease-in-out infinite}`,
- gradient('dawn',['#201b21','#432d32','#ad6452'])+light('sunlight','#ffa058',.67));
+  const demo=surface(195,114)+
+    text(14,28,'Wake-up call',16,'#d6c4b6',500)+
+    text(14,66,'07',31,paper,600)+motion('colon',text(49,64,':',28,paper,600))+
+    text(57,66,'30',31,paper,600)+text(97,65,'AM',16,'#efb78f',600)+
+    icon('clock',155,39,23,'#efb78f')+
+    [...'MTWTFSS'].map((letter,i)=>text(21+i*25,98,letter,15,i<5?'#f5c097':'#7d8490',600,'middle')).join('');
+  return card('Call Scheduler','calls','Schedule calls and wake-up routines.','Android',
+    ['Schedule calls and','wake-up routines.'],demo,true,`
+    @keyframes tick{0%,47%,100%{opacity:1}52%,92%{opacity:.24}}
+    .colon{animation:tick 2s linear infinite}`);
 }
+export const showcase=()=>[pulse(),dual(),note(),calls()];
 
-export const showcase=()=>[pulse(),dual(),sticky(),calls()];
-const symbols={
- 'Mic Control':mic(0,0,.73,'#b4cefd'),
- 'Running Services':icon('Activity',-17,-17,1.45,'#a7d9ce'),
- 'Codex Presence':icon('Code',-17,-17,1.45,'#f7f7fc'),
- 'Dual Spotify':stroke('M-14 -6Q0 -11 14 -5M-12 2Q0 -2 12 3M-9 10Q0 7 9 11','#83df99',3.4),
- 'Dual Discord':rect(-15,-12,24,17,6,'#98a7ff')+rect(-7,-4,24,17,6,'#596bd6')+circle(1,4,2,white)+circle(9,4,2,white),
- 'Brightness':circle(0,0,8,'#ffcd87')+repeat(8,i=>group('rotate('+i*45+')',stroke('M0 -13v-3','#ffcd87',2.5)))
-};
-export function shortcut(key,label,description){
- const symbol=symbols[label];
- const art=rect(5,3,323,62,13,'#191a1e')+
- groupSize(at(36,34,.86,symbol)+text(66,41,label,21,white,600)+arrow(291,25,17,grey),
- text(166,46,label,label.length>13?34:37,white,600,'middle'));
- return panel('app-'+key,333,68,description,art,'',css.replace('285px','205px'));
+export function shortcut(index,name,key,description){
+  const pos=['first','middle','last'][index%3],w=pos==='last'?334:333;
+  const symbol=key==='brightness'?icon('sun',23,13,23):mark(key,20,10,29);
+  const face=strip(w,50,pos,'#181d24');
+  const art=face+bySize(symbol+text(60,32,name,20,'#dce0e6',500)+arrow(295,16,18,quiet),
+    text(w/2,35,name,name.length>13?33:35,paper,600,'middle'));
+  return panel('more-'+index,w,50,name+' · '+description,art);
 }

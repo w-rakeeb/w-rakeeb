@@ -1,4 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="250" height="59" viewBox="0 0 250 59" role="img" aria-label="Jump to Releases">
-<title>Jump to Releases</title>
-<style>text{font-family:Arial,Helvetica,sans-serif;font-variant-numeric:tabular-nums} @media(max-width:140px){text{font-size:34px;transform:translate(-27px,3px)}g{transform:translate(15px,17px)}}</style>
-<rect x="3" y="2" width="244" height="55" rx="15" fill="#1d1e22" /><g transform="translate(42 18) scale(0.98)" ><path d="M3 4h10l9 9-9 9-10-10zM8 8h.5v.5H8z" fill="none" stroke="#ff6956" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></g><text x="80" y="38" font-size="23" fill="#f7f7f5" font-weight="600" text-anchor="start" >Releases</text></svg>

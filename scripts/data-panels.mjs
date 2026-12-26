@@ -1,110 +1,123 @@
-import {panel,frame,at,group,rect,circle,path,stroke,text,title,repeat,motion,arrow,icon,mark,grey,red,white} from './ui.mjs';
-const colors=['#ff5946','#ff9475','#fff0df','#bbbcc5','#747985','#5b5d66'];
-const responsive='.small{display:none}@media(max-width:550px){.small{display:inline}.full{display:none}}';
-function bySize(full,small){
- return '<g class="full">'+full+'</g><g class="small">'+small+'</g>';
-}
+import {panel,frame,text,title,rect,dot,motion,arrow,icon,bySize,paper,muted,quiet,mark} from './ui.mjs';
+
+const month='Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
+const fmt=n=>n.toLocaleString('en-US');
+
 export function activity({weeks,total,active,year,peak}){
- const best=Math.max(0,...weeks.map(w=>w.sum)), left=(1000-weeks.length*17.3)/2;
- let art=frame(1000,368)+bySize(title(36,46,'GitHub activity',32),title(36,48,'GitHub activity',40))+
- text(902,45,year,26,'#dddde3',600,'end')+arrow(933,24,22);
- const measures=[['Contributions',total],['Active days',active],['Best week',best],['Best day',peak]];
- measures.forEach(([label,n],i)=>{
-  const x=[40,315,555,800][i];
-  art+=text(x,103,n.toLocaleString('en-US'),48,i===0?'#ff6858':white,700,'start','letter-spacing="-3"')+
-   bySize(text(x,134,label,21,grey),text(x,139,label,36,grey));
- });
- let bars='',cells='',labels='';
- for(let i=0;i<weeks.length;i++){
-  const {sum,days}=weeks[i],x=+(left+i*17.3).toFixed(1);
-  if(sum){
-   const h=+(Math.max(4,48*sum/best)).toFixed(1);
-   bars+=motion('bar',rect(x,199-h,14.2,h,3,sum===best?'#ffb89c':'#ff5946'),(-6.5+i*.1).toFixed(2));
+  const best=Math.max(0,...weeks.map(w=>w.sum));
+  const step=17.55, left=(1000-weeks.length*step)/2;
+  let art=frame(1000,286);
+  art+=bySize(
+    text(29,50,fmt(total),36,paper,600)+text(28,80,'Contributions in '+year,20,muted),
+    text(28,50,fmt(total),48,paper,600)+text(256,48,year,29,muted,500,'end')+text(28,86,'Contributions',32,muted));
+  for(const [i,[n,label]] of [[active,'Active days'],[best,'Best week'],[peak,'Best day']].entries()){
+    const x=[327,564,796][i];
+    art+=bySize(text(x,50,fmt(n),32,paper,600)+text(x,80,label,20,muted),
+      text(x,50,fmt(n),43,paper,600)+text(x,86,label,32,muted));
   }
-  let lights='';
-  for(const {n,date,row} of days){
-   if(date.endsWith('-01')){
-    const m=Number(date.slice(5,7))-1, month='Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[m];
-    labels+=bySize(text(x,349,month,20,grey),m%2===0?text(x,354,month,34,grey):'');
-   }
-   if(n===null)continue;
-   const y=210+row*17.3, color=['#292a30','#8e3029','#cf3c2f','#ff654a','#ffc3a5'][n>=12?4:n>=6?3:n>=3?2:n?1:0];
-   cells+=rect(x,y,14.2,14.2,3,color);
-   if(n)lights+=rect(x,y,14.2,14.2,3,white);
+  art+=arrow(944,28,23);
+  const fills=['#293038','#663933','#a84d41','#dc6452','#ff9884'];
+  let cells='',labels='',sweep='';
+  for(const [i,w] of weeks.entries()){
+    const x=+(left+i*step).toFixed(2);
+    let lit='';
+    const bar=w.sum?Math.max(3,Math.round(27*w.sum/best)):0;
+    if(bar){
+      cells+=rect(x,125-bar,14.6,bar,2,w.sum===best?'#ffb4a7':'#b56052');
+      lit+=rect(x,125-bar,14.6,bar,2,'#ffb4a7');
+    }
+    for(const {date,n,row} of w.days){
+      if(date.endsWith('-01')){
+        const m=Number(date.slice(5,7))-1;
+        labels+=bySize(text(x,269,month[m],19,muted),m%2?'':text(x,274,month[m],31,muted));
+      }
+      if(n===null)continue;
+      const y=134+row*15.7;
+      const color=fills[n>=12?4:n>=6?3:n>=3?2:n?1:0];
+      cells+=rect(x,y,14.6,13.6,2.6,color);
+      if(n)lit+=rect(x,y,14.6,13.6,2.6,'#ffe2d9');
+    }
+    if(lit)sweep+=motion('scan',lit,(-9+i*.14).toFixed(2),'opacity="0"');
   }
-  if(lights)cells+=motion('scan',lights,(-6.5+i*.1).toFixed(2),'opacity="0"');
- }
-
- // Only show the key in the empty early-year space.
- if(best&&!weeks.slice(0,22).some(w=>w.sum)){
-   const peakDays=weeks.find(w=>w.sum===best).days.filter(d=>d.n!==null);
-   const format=d=>new Date(d.date).toLocaleDateString('en-GB',{timeZone:'UTC',day:'numeric',month:'short'});
-   const first=format(peakDays[0]),last=format(peakDays.at(-1));
-   art+=bySize(text(42,189,'Busiest week   '+first+' – '+last,21,grey),'');
- }
- art+=bars+cells+labels;
- return panel('activity',1000,368,`${year} · ${total} contributions on ${active} days. Most in a week: ${best}. Most in a day: ${peak}. Open GitHub’s calendar.`,art,`
- @keyframes light{0%,100%,19%{opacity:0}8%{opacity:.88}}
- @keyframes lift{0%,19%,100%{filter:brightness(1)}9%{filter:brightness(1.9)}}
- .bar{transform-origin:0 199px;animation:lift 6.8s ease-in-out infinite}
- .scan{animation:light 6.8s ease-in-out infinite}`,responsive);
+  return panel('year',1000,286,`${year} · ${total} contributions over ${active} active days. Busiest week: ${best}. Busiest day: ${peak}. Open the contribution calendar.`,art+cells+sweep+labels,`
+    @keyframes scan{0%,12%,100%{opacity:0}5%{opacity:.58}}
+    .scan{animation:scan 9.5s ease-in-out infinite}`);
 }
+
 export function codePanel(repos){
- const counts=new Map();
- for(const r of repos)if(r.primaryLanguage)counts.set(r.primaryLanguage.name,1+(counts.get(r.primaryLanguage.name)||0));
- let entries=[...counts].sort(([a,n],[b,m])=>m-n||a.localeCompare(b,'en'));
- if(!entries.length)throw Error('No primary language data');
- const total=entries.reduce((n,[,m])=>n+m,0);
- if(entries.length>6)entries=[...entries.slice(0,5),['Other',entries.slice(5).reduce((n,[,m])=>n+m,0)]];
- let arcs='',rows='',offset=0;
- const unit=100/total;
- const height=Math.max(260,entries.length*40+70);
- const cy=(height+37)/2;
- for(const [i,[name,n]] of entries.entries()){
-  const col=colors[i],share=unit*n,y=45+i*40;
-  arcs+=circle(0,0,112,'none',`stroke="${col}" stroke-width="27" pathLength="100" stroke-dasharray="${Math.max(.05,share-.72)} 100" stroke-dashoffset="-${offset}"`);
-  offset+=share;
-  const label=name.length>13?name.slice(0,12)+'…':name;
-  rows+=circle(394,y-7,7,col)+bySize(text(419,y,label,24,white,600),text(417,y+5,label,32,white,600,'start',label.length>11?'textLength="224" lengthAdjust="spacingAndGlyphs"':''))+
-   rect(664,y-14,211,12,6,'#292a2f')+
-   motion('fill',rect(664,y-14,Math.max(6,211*n/entries[0][1]),12,6,col),-i*.27)+text(952,y+3,n,30,white,600,'end');
- }
- const donut=at(157,cy,.73,motion('disc',group('rotate(-90)',arcs))+
-  text(0,8,total,65,white,700,'middle','letter-spacing="-3"')+text(0,43,'projects',25,grey,500,'middle'));
- const art=frame(1000,height)+bySize(title(38,46,'Languages',32),title(38,46,'Languages',40))+donut+rows+
-  bySize(text(385,height-20,'Primary language per public project, excluding forks',20,grey),
-  text(385,height-18,'Public projects, no forks',30,grey));
- return panel('languages',1000,height,'Public projects by primary language · '+entries.map(([l,n])=>l+' '+n).join(', '),art,`
- @keyframes disc{0%,100%{transform:rotate(-6deg)}48%{transform:rotate(16deg)}}
- @keyframes extend{0%,68%,100%{opacity:1}78%{opacity:.53}91%{opacity:1}}
- .disc{animation:disc 11s ease-in-out infinite}
- .fill{transform-origin:664px 0;animation:extend 10s ease-in-out infinite}`,responsive);
+  const counts=new Map();
+  for(const r of repos)if(r.primaryLanguage){
+    const lang=r.primaryLanguage.name;
+    counts.set(lang,(counts.get(lang)||0)+1);
+  }
+  let langs=[...counts].sort(([a,n],[b,m])=>m-n||a.localeCompare(b,'en'));
+  if(!langs.length)throw Error('No primary language data');
+  const total=langs.reduce((n,[,m])=>n+m,0);
+  if(langs.length>5)langs=[...langs.slice(0,4),['Other',langs.slice(4).reduce((n,[,m])=>n+m,0)]];
+  // Keep each GitHub language hue and raise dark colors against the graphite surface.
+  function languageColor(hex){
+    if(!/^#[0-9a-f]{6}$/i.test(hex))return '#9aa5b4';
+    const rgb=hex.slice(1).match(/../g).map(pair=>Number.parseInt(pair,16));
+    const mix=Math.min(.44,Math.max(.08,(166-Math.max(...rgb))/145));
+    return 'rgb('+rgb.map(k=>Math.round(k+(255-k)*mix)).join(',')+')';
+  }
+  let art=frame(1000,145)+bySize(title(28,42,'Languages',28)+
+    text(206,42,`Primary language by project · ${total} public projects`,20,muted),
+    title(28,45,'Languages',39)+text(902,43,total+' public projects',32,muted,500,'end'))+arrow(946,22,23);
+  let x=29;
+  const widths=langs.map(([l])=>Math.max(5,l.length)+5);
+  const units=widths.reduce((a,b)=>a+b,0);
+  let offset=29;
+  for(const [i,[lang,count]] of langs.entries()){
+    const color=languageColor(repos.find(r=>r.primaryLanguage?.name===lang)?.primaryLanguage?.color),width=942*count/total;
+    art+=rect(x,66,Math.max(1,width-3),13,3,color);
+    art+=motion('shine',rect(x,66,Math.max(1,width-3),13,3,paper),i*.2,'opacity="0"');
+    x+=width;
+    const label=lang.length>12?lang.slice(0,10)+'…':lang;
+    const short=({PowerShell:'PS',TypeScript:'TS',JavaScript:'JS'})[lang]||label;
+    art+=bySize(dot(offset+6,111,6,color)+text(offset+22,118,label+' · '+count,20,paper,500),
+      dot(offset+6,110,7,color)+text(offset+23,120,short+' '+count,32,paper,500));
+    offset+=942*widths[i]/units;
+  }
+  return panel('languages',1000,145,'Primary languages in original public projects · '+langs.map(([l,n])=>l+' '+n).join(', '),art,`
+    @keyframes shine{0%,70%,100%{opacity:0}79%{opacity:.21}}
+    .shine{animation:shine 13s ease-in-out infinite}`);
 }
 
-const displayNames={
- 'call-scheduler-android':'Call Scheduler','dual-spotify':'Dual Spotify','dual-steam':'Dual Steam',
- 'dual-discord':'Dual Discord','wrakeeb-launcher':'Wrakeeb Launcher','mic-control-android':'Mic Control',
- 'running-services':'Running Services','Codex-Discord-Rich-Presence':'Codex Discord Presence',
- 'brightness-control':'Brightness Control','vencord-auto-repair':'Vencord Auto Repair'
+const brandKeys={
+ 'call-scheduler-android':'calls','dual-spotify':'spotify','dual-discord':'discord','dual-steam':'dual',
+ 'running-services':'services','mic-control-android':'mic','click-lock':'lock','tf-track':'tf',
+ 'Codex-Discord-Rich-Presence':'codex','notch-android':'notch',PulseMute:'pulse',StickyN:'note'
 };
+const names={
+ 'call-scheduler-android':'Call Scheduler','dual-spotify':'Dual Spotify','dual-discord':'Dual Discord','dual-steam':'Dual Steam',
+ 'running-services':'Running Services','mic-control-android':'Mic Control','wrakeeb-launcher':'Wrakeeb Launcher',
+ 'brightness-control':'Brightness Control','vencord-auto-repair':'Vencord Auto Repair',
+ 'Codex-Discord-Rich-Presence':'Codex Discord Rich Presence','click-lock':'Click Lock','tf-track':'TF Track','notch-android':'Notch'
+};
+const fit=(s,n)=>s.length>n?s.slice(0,n-1)+'…':s;
 export function releasePanel({name,latestRelease:r},i){
- const date=new Date(r.publishedAt).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
- const label=displayNames[name]||name,tag=r.tagName;
- const fit=(s,limit)=>s.length>limit?s.slice(0,limit-1)+'…':s;
- const first=i===0, h=first?130:74;
- const symbol=group('translate(38 34)',icon('Releases',0,0,1.15,'#ff7464'));
- const body=symbol+
-  bySize(text(90,56,fit(label,22),24,white,600)+text(545,56,fit(tag,16),21,'#ffc5be',600,'middle')+
-   text(863,56,date,21,grey,500,'end'),
-   text(86,40,fit(label,21),33,white,600)+text(86,74,date,28,grey)+text(857,60,fit(tag,12),34,'#ffb2a1',600,'end'))+
-  circle(931,47,25,'#2a2b31')+motion('download',icon('download',917,32,1.15),-i*1.27);
- const art=frame(1000,h)+(first?bySize(title(36,45,'Latest releases',32),title(36,45,'Latest releases',40)):'')+at(0,first?46:-10,1,body);
- return panel('release-'+i,1000,h,`${label} · ${tag} · ${date}. Open release.`,art,`
- @keyframes down{0%,65%,100%{transform:translateY(0)}72%,87%{transform:translateY(5px)}80%{transform:translateY(-3px)}}
- .download{animation:down 4s ease-in-out infinite}`,responsive);
+  const d=new Date(r.publishedAt);
+  const date=d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+  const tag=r.tagName,label=names[name]||name;
+  const first=i===0, y=first?76:25, h=first?104:54;
+  const brand=Object.hasOwn(brandKeys,name)?mark(brandKeys[name],26,y-14,29):icon('tag',28,y-11,22,quiet);
+  const art=frame(1000,h)+
+    (first?bySize(title(27,36,'Releases',28)+text(165,36,'Latest stable builds',20,muted),title(28,39,'Releases',37)):'')+
+    bySize(brand+text(69,y+8,fit(label,30),21,paper,600)+
+      text(505,y+7,fit(tag,23),20,muted)+text(883,y+7,date,20,muted,400,'end'),
+      brand+text(69,y+11,fit(label,19),32,paper,600)+text(488,y+11,fit(tag,11),30,muted)+
+      text(884,y+11,d.getUTCDate()+' '+month[d.getUTCMonth()],30,muted,400,'end'))+
+    motion('arrow',arrow(943,y-10,23,muted),i*.5);
+  return panel('build-'+i,1000,h,`${label} · ${tag} · ${date}. Open release.`,art,`
+    @keyframes enter{0%{transform:translate(-4px,4px);opacity:.35}100%{transform:translate(0,0);opacity:1}}
+    .arrow{animation:enter .8s ease-out both}`);
 }
-export function footer(){
- return panel('browse',1000,73,'Browse all repositories by Wrakeeb',frame(1000,73,'#f2f2ef')+
- mark(41,22,.77,'#111115')+title(107,47,'All repositories',30,'#111115')+
- motion('arrow',arrow(930,23,26,'#111115')),`@keyframes move{50%{transform:translate(5px,-5px)}}.arrow{animation:move 3s ease-in-out infinite}`);
+
+export function footer(count){
+  const art=frame(1000,60,'#1b2027')+icon('repo',26,17,25,'#ced5dd')+
+   bySize(text(67,38,'All repositories',22,paper,600)+text(907,38,count+' public',20,muted,500,'end'),
+          text(68,41,'All repositories',34,paper,600)+text(906,41,count+' public',32,muted,500,'end'))+
+   icon('arrow-right',944,17,25,paper);
+  return panel('browse',1000,60,'Browse all '+count+' public repositories',art);
 }

@@ -43,19 +43,39 @@ test('Public calendar joins counts by cell ID, including zero and singular',()=>
 import {readFileSync} from 'node:fs';
 test('The rendered README links every panel and supplies still versions for all motion',()=>{
  const md=readFileSync('README.md','utf8');
- const images=[...md.matchAll(/<img width="[^"]+" src="[^"]+\/ui\/([\w-]+)\.svg\?v=[a-f0-9]+" alt="[^"]+">/g)];
- assert.equal(images.length,21);
+ const images=[...md.matchAll(/<img width="[^"]+" src="[^"]+\/portfolio\/([\w-]+)\.svg\?v=[a-f0-9]+" alt="[^"]+">/g)];
+ assert.equal(images.length,23);
  assert.equal(md.match(/<a href=/g).length,images.length);
  let motionCount=0;
  for(const [,name] of images){
-   const svg=readFileSync('assets/ui/'+name+'.svg','utf8');
+   const svg=readFileSync('assets/portfolio/'+name+'.svg','utf8');
    assert.doesNotMatch(svg,/NaN|undefined|Infinity|<script|<foreignObject/);
    if(svg.includes('@keyframes')){
     motionCount++;
     assert.ok(md.includes('/'+name+'-still.svg?v='));
-    const still=readFileSync('assets/ui/'+name+'-still.svg','utf8');
+    const still=readFileSync('assets/portfolio/'+name+'-still.svg','utf8');
     assert.doesNotMatch(still,/@keyframes|animation:|<animate/);
    }
  }
  assert.equal(motionCount,11);
+});
+
+test('Each row fills the README and the section links resolve',()=>{
+  const md=readFileSync('README.md','utf8');
+  const rows=md.match(/<div[^>]*>.*?<\/div>/g);
+  assert.equal(rows.length,13);
+  for(const row of rows){
+    const widths=[...row.matchAll(/<img width="([.\d]+)%"/g)];
+    assert.equal(widths.reduce((sum,item)=>sum+Number(item[1]),0),100);
+  }
+  const jumps=[...md.matchAll(/href="#user-content-([a-z]+)"/g)].map(m=>m[1]);
+  const sections=[...md.matchAll(/<div id="([a-z]+)">/g)].map(m=>m[1]);
+  assert.deepEqual(jumps,['projects','activity','code','releases']);
+  assert.deepEqual(jumps,sections);
+});
+test('The NectarLink feature links directly to upstream work',()=>{
+  const md=readFileSync('README.md','utf8');
+  const upstream='https://github.com/thtbee/nectarlink/';
+  assert.ok(md.includes('href="'+upstream+'commits/main/?author=w-rakeeb"'));
+  assert.ok(md.includes('href="'+upstream+'pull/1484"'));
 });
