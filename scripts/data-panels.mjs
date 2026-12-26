@@ -1,4 +1,5 @@
-import {panel,frame,text,rect,dot,motion,arrow,bySize,paper,muted,at,bg,icon} from './ui.mjs';
+import {releasePreview,releaseCSS} from './releases.mjs';
+import {panel,frame,text,rect,dot,motion,arrow,bySize,paper,muted,at,icon} from './ui.mjs';
 
 const month='Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
 
@@ -39,32 +40,54 @@ export function activity({weeks,total,active,year,longest}){
     '@keyframes scan{0%,10%,100%{opacity:0}5%{opacity:.59}}.scan{animation:scan 10s ease-in-out infinite}');
 }
 
-const names={
- 'call-scheduler-android':'Call Scheduler','dual-spotify':'Dual Spotify','dual-discord':'Dual Discord','dual-steam':'Dual Steam',
- 'running-services':'Running Services','mic-control-android':'Mic Control','wrakeeb-launcher':'Wrakeeb Launcher',
- 'brightness-control':'Brightness Control','vencord-auto-repair':'Vencord Auto Repair',
- 'Codex-Discord-Rich-Presence':'Codex Discord Rich Presence','click-lock':'Click Lock','tf-track':'TF Track','notch-android':'Notch'
-};
 // Bound variable-length tags and language names before they reach the next column.
+function advance(c){
+  if(/[ .ilI1|]/.test(c))return .33;
+  if(/[MW@%]/.test(c))return .96;
+  if(/[A-Z]/.test(c))return .7;
+  return /[ -~]/.test(c) ? .58 : 1;
+}
+const estimate=s=>Array.from(s).reduce((n,c)=>n+advance(c),0);
 function fit(s,ems){
   let units=0, prefix='';
   for(const c of s){
-    const advance = /[ .ilI1|]/.test(c) ? 0.33 : /[MW@%]/.test(c) ? 0.96 : /[a-z0-9]/.test(c) ? 0.58 : /[ -~]/.test(c) ? 0.73 : 1;
-    if(units+advance>ems)return prefix+'…';
-    units+=advance;
+    const width=advance(c);
+    if(units+width>ems)return prefix+'…';
+    units+=width;
     prefix+=c;
   }
   return prefix;
 }
-export function latest({name,latestRelease:r}){
-  const label=(names[name]||name)+' '+r.tagName;
-  const surface=rect(0,0,549,118,16,bg);
-  const body=bySize(text(42,43,'Latest release',21,muted)+text(42,86,fit(label,14.6),27,paper,600)+arrow(481,44,28),
-    text(33,43,'Latest release',33,muted)+text(33,91,fit(label,10),39,paper,600)+arrow(477,39,37));
-  return panel('latest',560,136,'Latest release · '+label,at(0,18,1,surface+body),'',{
+// Preserve the version when a long project name needs a shorter display label.
+// The unabridged name and tag remain in the accessible label and release URL.
+function releaseText(name,tag,x,y,width,size,min){
+  let label=name+' '+tag;
+  const short={'Codex Discord Rich Presence':'Codex RPC','Vencord Auto Repair':'Vencord',
+    'Wrakeeb Launcher':'Launcher','Brightness Control':'Brightness','Running Services':'Services',
+    'Call Scheduler':'Scheduler'};
+  const available=width/min;
+  if(estimate(label)>available){
+    tag=tag.replace(/^desktop-(?=v?\d)/,'').replace(/-stable$/,'');
+    if(estimate(name+' '+tag)>available && Object.hasOwn(short,name))name=short[name];
+    label=name+' '+tag;
+    if(estimate(label)>available){
+      const suffix=' '+tag;
+      label=fit(name,Math.max(1,available-estimate(suffix)-1))+suffix;
+    }
+  }
+  return text(x,y,fit(label,available),Math.max(min,Math.min(size,Math.floor(width/estimate(label)))),paper,600);
+}
+
+export function latest({name:repo,latestRelease:{tagName:tag}}){
+  const {name,art}=releasePreview(repo);
+  const body=bySize(text(42,43,'Latest release',21,muted)+releaseText(name,tag,42,86,283,27,21)+
+      at(337,24,.9,art)+arrow(481,44,28),
+    text(33,43,'Latest release',33,muted)+releaseText(name,tag,33,91,294,39,27)+
+      at(340,26,.84,art)+arrow(477,39,37));
+  return panel('latest',560,136,'Latest release · '+name+' '+tag,at(0,18,1,frame(549,118)+body),releaseCSS,{
     height:218,
-    art:at(0,18,1,frame(549,200)+text(36,74,'Latest release',41,muted)+arrow(470,37,45)+
-      text(36,149,fit(label,9),47,paper,600))
+    art:at(0,18,1,frame(549,200)+text(36,74,'Latest release',41,muted)+at(313,19,1,art)+arrow(470,37,45)+
+      releaseText(name,tag,36,149,475,47,36))
   });
 }
 

@@ -1,3 +1,4 @@
+import {newestRelease,releasePreview} from './releases.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {languageCounts} from './data-panels.mjs';
@@ -73,10 +74,10 @@ test('Every desktop and phone asset is present with readable alternative text',(
       all.add(id);
     }
   }
-  assert.equal(all.size,42);
+  assert.equal(all.size,44);
 });
 test('Reduced-motion sources take priority over the regular phone and desktop art',()=>{
-  for(const id of ['hello','pulse','dual','lock','notch','tf','mic','nectar','calendar','languages']){
+  for(const id of ['hello','pulse','dual','lock','notch','tf','mic','nectar','calendar','languages','latest']){
     const pic=pictures.find(p=>p.includes('/'+id+'.svg?'));
     const ids=[...pic.matchAll(/\/readme\/([\w-]+)\.svg/g)].map(m=>m[1]);
     assert.deepEqual(ids,id==='calendar'?[id+'-still',id]:[id+'-phone-still',id+'-phone',id+'-still',id]);
@@ -152,5 +153,46 @@ test('NectarLink keeps its row dimensions and only shows the original title and 
     const css=animated.match(/<style>@media\(prefers-reduced-motion:no-preference\)[\s\S]*?<\/style>\r?\n/)?.[0];
     assert.ok(css?.includes('infinite'));
     assert.ok(animated.replace(css,'')===still,'Reduced motion preserves both devices and the connected state');
+  }
+});
+
+test('Release selection follows publication time, skipping drafts and prereleases',()=>{
+  const fixture=(name,day,options={})=>({name,latestRelease:{publishedAt:'2026-12-'+day+'T12:00:00Z',...options}});
+  const old=fixture('notch-android',10), next=fixture('dual-steam',11);
+  const skipped=[fixture('dev',14,{isDraft:true}),fixture('beta',15,{isPrerelease:true}),
+    {name:'empty',latestRelease:null},fixture('pending',16,{publishedAt:null})];
+  assert.equal(newestRelease([...skipped,old]),old);
+  assert.equal(newestRelease([next,...skipped,old]),next);
+  assert.throws(()=>newestRelease(skipped),/Incomplete release history/);
+});
+
+test('Release mockups match every existing app and support new repositories',()=>{
+  const repos=['PulseMute','brightness-control','StickyN','vencord-auto-repair','dual-discord',
+    'Codex-Discord-Rich-Presence','dual-steam','wrakeeb-launcher','dual-spotify','mic-control-android',
+    'running-services','call-scheduler-android','tf-track','notch-android','click-lock'];
+  const art=repos.map(name=>releasePreview(name).art);
+  assert.equal(new Set(art).size,repos.length);
+  assert.ok(art.every(svg=>!svg.includes('undefined')&&svg.includes('class="install"')));
+  assert.equal(releasePreview('NOTCH-ANDROID').name,'Notch');
+  const unknown=releasePreview('new-app');
+  assert.equal(unknown.name,'new-app');
+  assert.ok(unknown.art.includes('class="install"'));
+  assert.ok(unknown.art!==releasePreview('another-app').art);
+});
+
+test('Latest release links to the matching mockup with unchanged dimensions and still variants',()=>{
+  const [,repo,tag]=rows.at(-1).match(/w-rakeeb\/([^/]+)\/releases\/tag\/([^"]+)/);
+  const {art}=releasePreview(repo);
+  const pic=pictures.find(p=>p.includes('/latest.svg?'));
+  assert.ok(pic.includes('width="56%"'));
+  assert.ok(pic.includes(decodeURIComponent(tag).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')));
+  for(const [suffix,height] of [['',136],['-phone',218]]){
+    const read=postfix=>readFileSync('assets/readme/latest'+suffix+postfix+'.svg','utf8').replaceAll('\r\n','\n');
+    const animated=read(''),still=read('-still');
+    assert.ok(animated.includes(`viewBox="0 0 560 ${height}"`));
+    assert.ok(animated.includes(art));
+    const css=animated.match(/<style>@media\(prefers-reduced-motion:no-preference\)[\s\S]*?<\/style>\n/)?.[0];
+    assert.ok(css?.includes('infinite'));
+    assert.ok(animated.replace(css,'')===still);
   }
 });
