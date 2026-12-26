@@ -3,10 +3,22 @@ import {panel,at,group,rect,circle,path,stroke,text,title,gradient,light,repeat,
 const css=`.mini{display:none}@media(max-width:285px){.mini{display:inline}.wide{display:none}}`;
 const groupSize=(wide,mini)=>'<g class="wide">'+wide+'</g><g class="mini">'+mini+'</g>';
 function card(name,key,copy,platform,bg,art,styles,extra=''){
- const head=title(30,58,name,38)+arrow(432,33,24,'#dedee2')+
- groupSize(text(32,95,copy,21,'#ceced2'),text(32,98,platform,30,'#ccccd4'));
- return panel(key,500,365,name+' · '+platform+'. '+copy,`<defs><clipPath id="box">${rect(0,0,488,356,25,'white')}</clipPath>${extra}</defs>`+
-   group('translate(6 3)',rect(0,0,488,356,25,bg)+art+head,'clip-path="url(#box)"'),styles,css);
+ const lines={
+  pulse:['Mute your mic','from a controller.'],
+  steam:['Two accounts,','one game library.'],
+  sticky:['Pin paper notes','to your desktop.'],
+  calls:['Plan calls and','wake-up routines.']
+ }[key];
+ const head=groupSize(
+   title(25,53,name,33)+text(26,105,lines[0],21,'#ceced2')+text(26,134,lines[1],21,'#ceced2'),
+   title(25,56,name,43)+text(26,107,platform,37,'#ceced2'))+arrow(438,30,22,'#dedee2');
+ const scene=key==='calls'?art:
+   key==='sticky'?at(198,-19,.64,art):
+   key==='steam'?at(191,-4,.59,art):at(191,2,.60,art);
+ const compact=scene+head;
+ return panel(key,500,223,name+' · '+platform+'. '+copy,
+   '<defs><clipPath id="box">'+rect(0,0,488,215,21,'white')+'</clipPath>'+extra+'</defs>'+
+   group('translate(6 3)',rect(0,0,488,215,21,bg)+compact,'clip-path="url(#box)"'),styles,css);
 }
 
 function pulse(){
@@ -66,7 +78,7 @@ function sticky(){
  group('rotate(13 125 120)',rect(22,8,245,240,9,'#ffa796'))+
  group('rotate(-3 125 120)',motion('paper',rect(0,0,251,245,7,'url(#note)')+
  rect(19,18,10,10,5,'#b98213')+rect(36,18,10,10,5,'#b98213')+stroke('M207 23h22M218 12v22','#634508',3)+
- text(22,72,'Before release',26,'#322309',700)+todo(117,'Test hotkeys',2)+todo(154,'Check updates',1)+todo(191,'Publish build',0))));
+ text(22,72,'Before release',26,'#322309',700)+todo(117,'Test hotkeys',2)+todo(154,'Check updates',1)+todo(187,'Publish build',0))));
  return card('StickyN','sticky','Pin paper notes to your desktop.','Windows','#1c1b17',
  rect(0,92,480,350,0,'url(#sunny)')+stack,`
  @keyframes write{0%,10%,96%,100%{stroke-dashoffset:31}20%,90%{stroke-dashoffset:0}}
@@ -78,19 +90,19 @@ function sticky(){
 
 function calls(){
  const dial=repeat(59,i=>group('rotate('+(-87+i*3)+' 295 310)',stroke('M295 148v'+(i%5?6:13),'#e3b59e',i%5?1.6:2.6,'opacity=".53"')));
- const art=rect(0,105,488,254,0,'url(#dawn)')+dial+
-  motion('sun',rect(117,94,356,308,0,'url(#sunlight)')+circle(295,260,68,'#ffcc94'))+
-  path('M0 283Q66 225 156 266T340 257T488 227V356H0Z','#92594a')+
-  motion('ridge',path('M-50 272Q77 220 191 285T393 291T560 260V360H-50Z','#613e3c'))+
-  path('M0 290Q89 273 167 309T352 304T488 278V356H0Z','#392931')+
-  rect(41,173,163,70,35,'#201b21','stroke="#7a5c53" stroke-width="1.5"')+
-  text(65,218,'07',31,'#ffdab9',700)+motion('tick',text(101,217,':',30,'#ffdab9',700))+text(112,218,'30',31,'#ffdab9',700)+text(155,217,'AM',17,'#fac08f',700);
+ const art=rect(0,57,488,159,0,'url(#dawn)')+
+  at(158,9,.70,dial+motion('sun',rect(117,94,356,308,0,'url(#sunlight)')+circle(295,229,60,'#ffcc94')))+
+  path('M0 169Q73 149 200 177T359 166T488 139V216H0Z','#92594a')+
+  motion('ridge',path('M-50 182Q77 161 201 188T404 181T560 158V220H-50Z','#613e3c'))+
+  path('M0 188Q89 172 167 194T352 192T488 176V216H0Z','#392931')+
+  at(12,35,.86,rect(256,64,147,54,27,'#201b21','stroke="#7a5c53" stroke-width="1.5"')+
+  text(272,101,'07',27,'#ffdab9',700)+motion('tick',text(304,100,':',26,'#ffdab9',700))+text(314,101,'30',27,'#ffdab9',700)+text(351,100,'AM',17,'#fac08f',700));
  return card('Call Scheduler','calls','Plan calls and wake-up routines.','Android','#201b21',art,`
  @keyframes sun{0%,100%{transform:translateY(53px)}50%{transform:translateY(-32px)}}
  @keyframes ridge{0%,100%{transform:translateX(-25px)}50%{transform:translateX(21px)}}
  @keyframes tick{0%,45%,100%{opacity:1}55%,95%{opacity:.18}}
  .tick{animation:tick 2s linear infinite}.sun{animation:sun 9s ease-in-out infinite}.ridge{animation:ridge 9s ease-in-out infinite}`,
- gradient('dawn',['#201b21','#543139','#cd7756'])+light('sunlight','#ffa058',.67));
+ gradient('dawn',['#201b21','#432d32','#ad6452'])+light('sunlight','#ffa058',.67));
 }
 
 export const showcase=()=>[pulse(),dual(),sticky(),calls()];
@@ -104,8 +116,8 @@ const symbols={
 };
 export function shortcut(key,label,description){
  const symbol=symbols[label];
- const art=rect(5,4,323,86,17,'#191a1e')+
- groupSize(at(44,47,1,symbol)+text(78,55,label,22,white,600)+arrow(288,36,19,grey),
- text(166,58,label,label.length>13?32:36,white,600,'middle'));
- return panel('app-'+key,333,94,description,art,'',css.replace('285px','205px'));
+ const art=rect(5,3,323,62,13,'#191a1e')+
+ groupSize(at(36,34,.86,symbol)+text(66,41,label,21,white,600)+arrow(291,25,17,grey),
+ text(166,46,label,label.length>13?34:37,white,600,'middle'));
+ return panel('app-'+key,333,68,description,art,'',css.replace('285px','205px'));
 }

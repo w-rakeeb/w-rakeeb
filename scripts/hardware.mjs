@@ -52,17 +52,18 @@ export function header(){
  gradient('rim',['#f1f0eb','#929294','#626366'])+
  gradient('dial',['#a2a3a6','#626469','#424348'],'x2=".6" y2="1"')+
  gradient('metal',['#4c4d50','#bcbcc0','#37383c','#131416','#46484b'],'x2="1" y2="0"')+
- light('warm','#ff462a',.29)+'<filter id="soft" x="-40%" y="-40%" width="180%" height="200%"><feGaussianBlur stdDeviation="15"/></filter><clipPath id="clip">'+frame(1000,435)+'</clipPath></defs>';
- const hardware=at(640,22,.94,pad());
- const art=defs+'<g clip-path="url(#clip)">'+frame(1000,435,'url(#surface)')+
- rect(418,16,755,545,0,'url(#warm)')+
+ light('warm','#ff462a',.29)+'<filter id="soft" x="-40%" y="-40%" width="180%" height="200%"><feGaussianBlur stdDeviation="15"/></filter><clipPath id="clip">'+frame(1000,283)+'</clipPath></defs>';
+ const hardware=at(705,13,.625,pad());
+ const art=defs+'<g clip-path="url(#clip)">'+frame(1000,283,'url(#surface)')+
+ rect(521,2,541,381,0,'url(#warm)')+
  motion('float',hardware)+
- mark(49,46,.7,red)+title(98,70,'Wrakeeb',31)+
- title(40,205,'Ra Kib',138)+
- '<g class="big">'+text(50,267,'I build Windows and Android tools',27,'#dddddf')+text(50,303,'for audio, apps and accounts.',27,'#dddddf')+'</g>'+
- '<g class="compact">'+text(48,265,'Windows & Android',42,white,600)+text(48,311,'app developer',42,white,600)+'</g>'+
- rect(48,347,244,58,29,white)+text(72,385,'wrakeeb.my.id',24,'#101114',700)+arrow(246,365,22,'#101114')+'</g>';
- return panel('profile',1000,435,'Ra Kib · Wrakeeb. I build Windows and Android tools for audio, apps and accounts. Visit my site.',art,`
+ mark(39,27,.6,red)+title(81,48,'Wrakeeb',27)+
+ title(32,138,'Ra Kib',96)+
+ '<g class="big">'+text(39,185,'I build Windows and Android apps for my own setup.',22,'#dddddf')+'</g>'+
+ '<g class="compact">'+text(38,188,'Windows & Android apps',40,white,600)+'</g>'+
+ '<g class="big">'+rect(39,213,226,47,24,white)+text(60,244,'wrakeeb.my.id',22,'#101114',700)+arrow(223,226,21,'#101114')+'</g>'+
+ '<g class="compact">'+text(41,247,'wrakeeb.my.id',36,'#ff7867',700)+arrow(314,220,31,'#ff7867')+'</g>'+'</g>';
+ return panel('profile',1000,283,'Ra Kib · Wrakeeb. I build Windows and Android apps for my own setup. Visit my site.',art,`
  @keyframes levitate{0%,100%{transform:translateY(3px)}50%{transform:translateY(-8px)}}
  .float{animation:levitate 6s ease-in-out infinite}
  @keyframes meter{0%,100%{transform:scaleY(.3)}22%{transform:scaleY(1.18)}45%{transform:scaleY(.48)}70%{transform:scaleY(.95)}}
@@ -77,7 +78,7 @@ export function header(){
  '.compact{display:none}@media(max-width:540px){.compact{display:inline}.big{display:none}}');
 }
 export function menu(label){
- const art=rect(3,2,244,72,19,'#1d1e22')+icon(label,29,24,1.1,'#ff6956')+text(68,47,label,25,white,600);
- return panel('go-'+label.toLowerCase(),250,76,'Jump to '+label,art,'',
- '@media(max-width:140px){text{font-size:30px;transform:translate(-11px,2px)}g{transform:translate(18px,24px)}}');
+ const art=rect(3,2,244,55,15,'#1d1e22')+icon(label,42,18,.98,'#ff6956')+text(80,38,label,23,white,600);
+ return panel('go-'+label.toLowerCase(),250,59,'Jump to '+label,art,'',
+ '@media(max-width:140px){text{font-size:34px;transform:translate(-27px,3px)}g{transform:translate(15px,17px)}}');
 }

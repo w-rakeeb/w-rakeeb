@@ -55,7 +55,7 @@ const extra=[
 const row=(...links)=>{
  const target=links.join('').match(/<a name="(\w+)"><\/a>/)?.[1];
  const id=target?' id="'+target+'"':'';
- return '<div'+id+'>'+links.join('').replace(/<a name="\w+"><\/a>/,'')+'</div>';
+ return '<div align="center"'+id+'>'+links.join('').replace(/<a name="\w+"><\/a>/,'')+'</div>';
 };
 const apps=showcase().map((art,i)=>link(art,root+'/'+featured[i],50,i===0?'projects':''));
 const more=extra.map(([repo,label,summary],i)=>link(shortcut(i,label,label+'. '+summary),root+'/'+repo,33.3));

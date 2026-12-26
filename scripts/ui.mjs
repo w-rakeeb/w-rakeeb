@@ -31,6 +31,8 @@ export const iconPaths={
  phone:'M8 2h8a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V5a3 3 0 0 1 3-3M10 18h4'
 };
 export const icon=(name,x,y,k=1,c=white)=>at(x,y,k,stroke(iconPaths[name],c,2));
+// Keep a common inset on all rows, including the two- and three-column groups.
+const contentWidth=90;
 const base='assets/ui/';
 mkdirSync(base,{recursive:true});
 export function panel(name,w,h,alt,art,style='',css=''){
@@ -48,6 +50,7 @@ export function panel(name,w,h,alt,art,style='',css=''){
 export function link(asset,href,width=100,id=''){
  const url='https://raw.githubusercontent.com/w-rakeeb/w-rakeeb/main/'+base+asset.name;
  const source=asset.moving?`<source media="(prefers-reduced-motion: reduce)" srcset="${url}-still.svg?v=${asset.hash}">`:'';
+ const share=+(width*contentWidth/100).toFixed(2);
  const target=id?`<a name="${id}"></a>`:'';
- return target+`<a href="${esc(href)}"><picture>${source}<img width="${width}%" src="${url}.svg?v=${asset.hash}" alt="${esc(asset.alt)}"></picture></a>`;
+ return target+`<a href="${esc(href)}"><picture>${source}<img width="${share}%" src="${url}.svg?v=${asset.hash}" alt="${esc(asset.alt)}"></picture></a>`;
 }
