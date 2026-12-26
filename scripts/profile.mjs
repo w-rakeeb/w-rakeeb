@@ -1,4 +1,4 @@
-import {panel,frame,text,title,arrow,mark,rect,motion,bySize,paper,muted,at} from './ui.mjs';
+import {panel,frame,text,title,arrow,mark,rect,motion,bySize,muted,at} from './ui.mjs';
 
 // Rebuild the Wrakeeb W from the same little squares as the calendar.
 function monogram(x=677,y=45,k=1){
@@ -17,21 +17,16 @@ function monogram(x=677,y=45,k=1){
 }
 
 export function header(){
-  const line='I play games and tinker with my setup.';
   const site='wrakeeb.my.id';
-  const body=frame(1000,238,'#13161b')+
-    bySize(title(42,94,'Ra Kib',71)+text(46,146,line,26,paper)+
-      text(46,196,site,22,muted,500)+arrow(199,177,21),
-      title(39,88,'Ra Kib',80)+text(44,148,line,34,paper,500)+
-      text(44,205,site,35,muted,500)+arrow(288,177,33))+
-    monogram();
-  return panel('hello',1000,238,'Ra Kib · '+line+' '+site,body,`
-    @keyframes ink {0%,22%,100%{opacity:1}11%{opacity:.52}}
-    .ink{animation:ink 10s ease-in-out infinite}`,{
-      height:300,
-      art:frame(1000,300,'#13161b')+title(40,110,'Ra Kib',96)+
-        text(46,183,site,43,muted,500)+arrow(343,148,39)+monogram(714,43,.9)+
-        text(45,257,line,46,paper)
+  const body=frame(1000,180,'#13161b')+
+    bySize(title(42,89,'Ra Kib',69)+text(45,139,site,24,muted,500)+arrow(212,119,22),
+      title(39,85,'Ra Kib',79)+text(44,147,site,36,muted,500)+arrow(292,118,34))+
+    monogram(747,34,.76);
+  return panel('hello',1000,180,'Ra Kib · '+site,body,
+    '@keyframes ink {0%,22%,100%{opacity:1}11%{opacity:.52}}.ink{animation:ink 10s ease-in-out infinite}',{
+      height:224,
+      art:frame(1000,224,'#13161b')+title(40,104,'Ra Kib',94)+
+        text(46,179,site,44,muted,500)+arrow(346,144,40)+monogram(716,45,.9)
     });
 }
 

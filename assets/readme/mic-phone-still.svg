@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="330" height="212" viewBox="0 0 330 212" role="img" aria-label="Mic Control · Floating mic switch · Android">
+<title>Mic Control · Floating mic switch · Android</title>
+<style>text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.014em}.compact{display:none}@media(max-width:188px){.compact{display:inline}.wide{display:none}}</style>
+<g transform="translate(11 18) scale(1)"><rect x="0" y="0" width="319" height="194" rx="16" fill="#15191f"/><g class="app" style="animation-delay:0.42000000000000004s" ><g transform="translate(120 25) scale(1.625)"><path fill="#212429"
+        d="M11,0H37Q48,0 48,11V37Q48,48 37,48H11Q0,48 0,37V11Q0,0 11,0Z"/><path fill="#EEEFF2"
+        d="M24,10a5.5,5.5 0,0 1,5.5 5.5v8a5.5,5.5 0,0 1,-11 0v-8a5.5,5.5 0,0 1,5.5 -5.5z"/><path fill="none" stroke="#EEEFF2"
+        stroke-width="2.7" stroke-linecap="round"
+        d="M14.5,22.5v1.5a9.5,9.5 0,0 0,19 0v-1.5M24,34v4M20,38h8"/></g></g><text x="159.5" y="160" font-size="45" fill="#f2f4f7" font-weight="600" text-anchor="middle">Mic Control</text></g></svg>

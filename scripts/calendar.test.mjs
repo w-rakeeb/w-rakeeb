@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {languageCounts} from './data-panels.mjs';
 import {calendar,iso} from './calendar.mjs';
 
 function fixture(year,n,fn=()=>0) {
@@ -44,9 +45,9 @@ import {readFileSync} from 'node:fs';
 const md=readFileSync('README.md','utf8');
 const rows=md.match(/<div>.*?<\/div>/g);
 const pictures=md.match(/<picture>.*?<\/picture>/g);
-test('The five rows fill the README with at most two links per row',()=>{
-  assert.deepEqual(rows.map(row=>row.match(/<img /g).length),[1,2,1,1,2]);
-  assert.equal(md.match(/<a href=/g).length,7);
+test('The layout fills every row and groups six projects into two rows',()=>{
+  assert.deepEqual(rows.map(row=>row.match(/<img /g).length),[1,3,3,1,1,1,2]);
+  assert.equal(md.match(/<a href=/g).length,12);
   for(const row of rows){
     const widths=[...row.matchAll(/<img width="([.\d]+)%"/g)];
     assert.equal(widths.reduce((sum,item)=>sum+Number(item[1]),0),100);
@@ -62,10 +63,10 @@ test('Every desktop and phone asset is present with readable alternative text',(
       all.add(id);
     }
   }
-  assert.equal(all.size,20);
+  assert.equal(all.size,40);
 });
 test('Reduced-motion sources take priority over the regular phone and desktop art',()=>{
-  for(const id of ['hello','pulse','dual','calendar']){
+  for(const id of ['hello','pulse','dual','lock','notch','tf','mic','calendar','languages']){
     const pic=pictures.find(p=>p.includes('/'+id+'.svg?'));
     const ids=[...pic.matchAll(/\/readme\/([\w-]+)\.svg/g)].map(m=>m[1]);
     assert.deepEqual(ids,id==='calendar'?[id+'-still',id]:[id+'-phone-still',id+'-phone',id+'-still',id]);
@@ -78,4 +79,26 @@ test('Reduced-motion sources take priority over the regular phone and desktop ar
 test('NectarLink points to the filtered upstream history and the release points to its tag',()=>{
   assert.ok(md.includes('href="https://github.com/thtbee/nectarlink/commits/main/?author=w-rakeeb"'));
   assert.ok(/href="https:\/\/github.com\/w-rakeeb\/[^/]+\/releases\/tag\/[^"]+"/.test(md));
+});
+
+test('The streak spans week boundaries, stops at zero and ignores future dates',()=>{
+  const counts=[0,0,1,3,2,1,0,4,1,0,2];
+  const data=calendar(2026,'2026-01-11',fixture(2026,counts.length,i=>counts[i]));
+  assert.equal(data.longest,4);
+  assert.equal(data.active,7);
+  assert.equal(calendar(2026,'2026-01-01',fixture(2026,1)).longest,0);
+});
+test('Each classified project counts once, even when multiple languages share a rank',()=>{
+  const project=name=>({primaryLanguage:name?{name}:null});
+  const counts=languageCounts(['Java','C#','Rust','C#','Java',null].map(project));
+  assert.deepEqual(counts.map(l=>[l.name,l.count]),[['C#',2],['Java',2],['Rust',1]]);
+  const groups=languageCounts(['A','B','C','D','E','F','G'].map(project));
+  assert.equal(groups.length,5);
+  assert.equal(groups.at(-1).name,'Other');
+  assert.equal(groups.at(-1).count,3);
+});
+test('The intro keeps the name and site, and all six projects have direct links',()=>{
+  assert.equal(pictures[0].match(/alt="([^"]+)"/)[1],'Ra Kib · wrakeeb.my.id');
+  const projects=rows.slice(1,3).map(row=>[...row.matchAll(/href="https:\/\/github.com\/w-rakeeb\/([^"]+)"/g)].map(m=>m[1]));
+  assert.deepEqual(projects,[['PulseMute','dual-steam','click-lock'],['notch-android','tf-track','mic-control-android']]);
 });

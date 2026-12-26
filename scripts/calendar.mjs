@@ -5,7 +5,7 @@ export function calendar(year, through, days) {
   const count = (Date.UTC(year+1,0,1)-first)/86400000;
   const values = new Map(days.map(d => [d.date,d.contributionCount]));
   const weeks = Array.from({length:Math.ceil((count+offset)/7)},()=>({sum:0,days:[]}));
-  let active=0, total=0, peak=0;
+  let active=0, total=0, peak=0, run=0, longest=0;
   for(let i=0; i<count; i++) {
     const date = iso(new Date(first+86400000*i));
     const n = date>through ? null : values.get(date);
@@ -14,8 +14,10 @@ export function calendar(year, through, days) {
     week.days.push({date,row:(i+offset)%7,n});
     week.sum+=n||0;
     if(n) active++;
+    run=n?run+1:0;
+    longest=Math.max(longest,run);
     total+=n||0;
     peak=Math.max(peak,n||0);
   }
-  return {weeks,year,active,total,peak};
+  return {weeks,year,active,total,peak,longest};
 }
