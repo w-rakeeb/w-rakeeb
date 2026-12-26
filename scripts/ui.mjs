@@ -9,7 +9,11 @@ export const repeat = (n,fn) => Array.from({length:n},(_,i)=>fn(i)).join('');
 export const rect = (x,y,w,h,r,c) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${c}"/>`;
 export const dot = (x,y,r,c) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
 export const at = (x,y,k,body) => `<g transform="translate(${x} ${y}) scale(${k})">${body}</g>`;
-export const motion = (cls,body,delay=0,attrs='') => `<g class="${cls}" style="animation-delay:${delay}s" ${attrs}>${body}</g>`;
+// Only an explicit phase offset should override a demo's stylesheet.
+export function motion(cls,body,delay,attrs=''){
+  const phase=delay==null?'':' style="animation-delay:'+delay+'s"';
+  return '<g class="'+cls+'"'+phase+' '+attrs+'>'+body+'</g>';
+}
 export const text = (x,y,s,size=21,c=paper,weight=400,anchor='start') =>
   `<text x="${x}" y="${y}" font-size="${size}" fill="${c}" font-weight="${weight}" text-anchor="${anchor}">${esc(s)}</text>`;
 export function title(x,y,s,size) {

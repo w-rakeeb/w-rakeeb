@@ -15,7 +15,7 @@ function pulse(){
   const key=rect(25,51,50,30,8,'#303a46')+
     motion('press',rect(25,47,50,29,8,'#495361')+outline(25,47,50,29,8,'#657181',2)+
       rect(46.5,51,7,12,3.5,white)+stroke('M42 59a8 8 0 0 0 16 0M50 67v4',white,3)+
-      motion('slash',stroke('M39 72L61 50','#495361',7)+stroke('M39 72L61 50',coral,3.5),0,'opacity="0"'));
+      motion('slash',stroke('M39 72L61 50','#495361',7)+stroke('M39 72L61 50',coral,3.5),null,'opacity="0"'));
   return {art:motion('gate',levels)+key,css:`
     @keyframes voice{0%,100%{transform:scaleY(.48)}35%{transform:scaleY(1)}73%{transform:scaleY(.26)}}
     .sample{transform-origin:0 23px;animation:voice 1.57s ease-in-out infinite}
@@ -40,7 +40,7 @@ function dual(){
   const primary=at(3,5,1,client('#7ba3cf','#4a6593'));
   const secondary=at(32,28,1,client('#72c9fd','#1a77a8'));
   const art=motion('first',primary)+motion('second',secondary)+
-    motion('first',motion('focus',primary,0,'opacity="0"'));
+    motion('first',motion('focus',primary,null,'opacity="0"'));
   return {art,css:`
     @keyframes primary{0%,28%,78%,100%{transform:translate(0,0)}36%,70%{transform:translate(-1px,-3px)}44%,62%{transform:translate(0,5px)}}
     @keyframes secondary{0%,28%,78%,100%{transform:translate(0,0)}36%,70%{transform:translate(1px,3px)}44%,62%{transform:translate(0,-5px)}}
@@ -77,7 +77,7 @@ function notch(){
       rect(34,y+6,length+6,2.5,1,'#f4d5c6');
     return outline(12,y,15,15,4,'#b38e7e',2.5)+
       rect(37,y+4,length,7,3,'#9e857d')+
-      (state?motion(state,check,0,'opacity="0"'):check);
+      (state?motion(state,check,null,'opacity="0"'):check);
   }
   return {art:rect(3,3,94,78,10,'#2b2423')+outline(3,3,94,78,10,'#725044',2.5)+
     task(13,43)+task(35,50,'todo2')+task(57,32,'todo3'),css:`
@@ -109,10 +109,10 @@ function mic(){
     rect(40,10,13,3,1.5,'#73869a')+dot(46,29,7,'#8095ad')+
     path('M33 48c0-15 26-15 26 0Z','#8095ad')+rect(37,72,18,3,1.5,'#657588');
   const disc=dot(70,56,24,ink)+dot(70,56,21,'#287d70')+
-    motion('muteColor',dot(70,56,21,'#bd4856'),0,'opacity="0"');
+    motion('muteColor',dot(70,56,21,'#bd4856'),null,'opacity="0"');
   const glyph=rect(65.5,41.5,9,18,4.5,white)+
     stroke('M61 54a9 9 0 0 0 18 0M70 63v6',white,3)+
-    motion('muteColor',stroke('M57 69L83 43','#bd4856',7)+stroke('M57 69L83 43',white,3.3),0,'opacity="0"');
+    motion('muteColor',stroke('M57 69L83 43','#bd4856',7)+stroke('M57 69L83 43',white,3.3),null,'opacity="0"');
   return {art:device+motion('drag',motion('tap',disc+glyph)),css:`
     @keyframes drag{0%,25%,90%,100%{transform:translate(0,0)}37%,78%{transform:translate(-43px,-18px)}}
     .drag{animation:drag 11s ease-in-out -4.4s infinite}

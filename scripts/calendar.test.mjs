@@ -121,3 +121,11 @@ test('All six project previews loop in place, with an unchanged still layout',()
   }
   assert.equal(effects.size,keys.length);
 });
+
+test('Demo timings inherit CSS unless a group sets its own delay',async()=>{
+  const {motion}=await import('./ui.mjs');
+  assert.doesNotMatch(motion('client',''),/animation-delay/);
+  assert.doesNotMatch(motion('foreground','',null,'opacity="0"'),/animation-delay/);
+  assert.match(motion('bar','',-1.5),/animation-delay:-1.5s/);
+  assert.match(motion('bar','',0),/animation-delay:0s/);
+});
