@@ -1,4 +1,4 @@
-// Each illustration uses the same 100 × 84 view. Its unanimated geometry is
+// Each project card illustration uses the same 100 × 84 view. Its unanimated geometry is
 // the reduced-motion frame, so the action remains legible without CSS.
 import {at,dot,motion,rect,repeat,text} from './ui.mjs';
 
@@ -123,3 +123,41 @@ function mic(){
 }
 
 export const demos={pulse,dual,lock,notch,tf,mic};
+
+// Shorten the link on phones so both screens stay readable beside the count.
+export function pairing(compact=false){
+  const pc=compact?98:164, travel=pc-56, amber='#ffba70', rim='#90a1b5';
+  const phone=rect(2,2,36,68,8,ink)+outline(2,2,36,68,8,rim,2.8)+
+    rect(5,5,30,62,5,'#523329')+
+    path('M5 46C18 42 14 24 35 16V48L5 57Z','#b96134')+
+    path('M5 51C23 42 15 30 35 25V46C22 46 19 53 5 55Z',amber)+
+    path('M5 55C19 54 20 39 35 38V62Q35 67 30 67H10Q5 67 5 62Z','#292733')+
+    rect(14,6,12,3.5,2,ink)+rect(13,62,14,2,1,white);
+  const desktop=rect(4,4,80,44,3,'#523329')+
+    path('M4 36C44 34 35 12 84 10V41H4Z','#b96134')+
+    path('M4 39C40 38 45 16 84 17V42H4Z',amber)+
+    path('M4 42C47 40 44 24 84 26V46H4Z','#292733');
+  const monitor=at(pc,5,1,
+    rect(38,50,12,11,1,'#6c7d90')+rect(24,59,40,3.5,1.75,rim)+
+    rect(0,0,88,52,6,ink)+outline(0,0,88,52,6,rim,2.8)+
+    rect(4,4,80,44,3,'#26303d')+motion('pairedScreen',desktop)+
+    rect(4,42,80,6,2,ink)+repeat(4,i=>rect(32+7*i,43.5,3,3,.8,['#85bef5',amber,white,'#89c9bd'][i])));
+  const link=at(47,36,1,
+    `<path d="M0 0h${travel}" stroke="#586577" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 8"/>`+
+    motion('wire',rect(0,-1.5,travel,3,1.5,amber))+
+    motion('signal',dot(0,0,5,amber),null,`opacity="0" style="--travel:${travel}px"`)+
+    at(travel/2,0,1,motion('confirmed',dot(0,0,16,'#15191f')+dot(0,0,12,amber)+
+      stroke('M-5 0l3.6 3.6 6.8-7.2',ink,3))));
+  return phone+link+monitor;
+}
+
+export const pairingCSS=`
+  .wire,.signal,.pairedScreen,.confirmed{animation:6.4s ease-in-out infinite}
+  @keyframes connect{0%,10%,100%{transform:scaleX(0)}36%,96%{transform:scaleX(1)}0%,90%,100%{opacity:0}11%,84%{opacity:1}}
+  .wire{animation-name:connect}
+  @keyframes send{0%,10%{transform:translateX(0)}36%,100%{transform:translateX(var(--travel))}0%,7%,40%,100%{opacity:0}12%,35%{opacity:1}}
+  .signal{animation-name:send}
+  @keyframes wake{0%,33%,96%,100%{opacity:0}43%,83%{opacity:1}}
+  .pairedScreen{animation-name:wake}
+  @keyframes confirm{0%,41%,91%,100%{transform:scale(.75);opacity:0}48%,82%{transform:scale(1);opacity:1}}
+  .confirmed{animation-name:confirm}`;

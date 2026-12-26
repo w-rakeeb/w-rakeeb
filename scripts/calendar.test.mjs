@@ -63,10 +63,10 @@ test('Every desktop and phone asset is present with readable alternative text',(
       all.add(id);
     }
   }
-  assert.equal(all.size,40);
+  assert.equal(all.size,42);
 });
 test('Reduced-motion sources take priority over the regular phone and desktop art',()=>{
-  for(const id of ['hello','pulse','dual','lock','notch','tf','mic','calendar','languages']){
+  for(const id of ['hello','pulse','dual','lock','notch','tf','mic','nectar','calendar','languages']){
     const pic=pictures.find(p=>p.includes('/'+id+'.svg?'));
     const ids=[...pic.matchAll(/\/readme\/([\w-]+)\.svg/g)].map(m=>m[1]);
     assert.deepEqual(ids,id==='calendar'?[id+'-still',id]:[id+'-phone-still',id+'-phone',id+'-still',id]);
@@ -128,4 +128,19 @@ test('Demo timings inherit CSS unless a group sets its own delay',async()=>{
   assert.doesNotMatch(motion('foreground','',null,'opacity="0"'),/animation-delay/);
   assert.match(motion('bar','',-1.5),/animation-delay:-1.5s/);
   assert.match(motion('bar','',0),/animation-delay:0s/);
+});
+
+test('NectarLink keeps its row dimensions and only shows the original title and commit label',()=>{
+  const label=pictures[7].match(/alt="NectarLink · (My commits|\d+ commits?)"/)?.[1];
+  assert.ok(label);
+  for(const [suffix,height] of [['',122],['-phone',160]]){
+    const read=postfix=>readFileSync('assets/readme/nectar'+suffix+postfix+'.svg','utf8');
+    const animated=read(''),still=read('-still');
+    assert.ok(animated.includes(`viewBox="0 0 1000 ${height}"`));
+    const labels=[...animated.matchAll(/<text [^>]*>([^<]*)<\/text>/g)].map(m=>m[1]);
+    assert.deepEqual(labels,suffix?[label]:[label,label]);
+    const css=animated.match(/<style>@media\(prefers-reduced-motion:no-preference\)[\s\S]*?<\/style>\r?\n/)?.[0];
+    assert.ok(css?.includes('infinite'));
+    assert.ok(animated.replace(css,'')===still,'Reduced motion preserves both devices and the connected state');
+  }
 });

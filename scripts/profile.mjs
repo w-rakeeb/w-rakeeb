@@ -1,3 +1,4 @@
+import {pairing,pairingCSS} from './demos.mjs';
 import {panel,frame,text,title,arrow,mark,rect,motion,bySize,muted,at} from './ui.mjs';
 
 // Rebuild the Wrakeeb W from the same little squares as the calendar.
@@ -32,14 +33,15 @@ export function header(){
 
 export function nectarLink(commits){
   const label=commits==null?'My commits':commits+(commits===1?' commit':' commits');
-  const row=frame(1000,104)+
+  const row=frame(1000,104)+at(386,16,1,pairing())+
     bySize(mark('nectar',42,28,48)+title(109,63,'NectarLink',32)+
       text(908,61,label,24,muted,500,'end')+arrow(929,38,28),
       mark('nectar',34,21,62)+title(114,68,'NectarLink',46)+
       text(895,66,label,39,muted,500,'end')+arrow(921,32,39));
-  return panel('nectar',1000,122,'NectarLink · '+label,at(0,18,1,row),'',{
+  return panel('nectar',1000,122,'NectarLink · '+label,at(0,18,1,row),pairingCSS,{
     height:160,
-    art:at(0,18,1,frame(1000,142)+mark('nectar',34,34,74)+title(130,89,'NectarLink',51)+
+    art:at(0,18,1,frame(1000,142)+at(420,29,1.16,pairing(true))+
+      mark('nectar',34,34,74)+title(130,89,'NectarLink',51)+
       text(890,87,label,45,muted,500,'end')+arrow(911,49,45))
   });
 }
