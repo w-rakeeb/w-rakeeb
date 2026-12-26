@@ -1,6 +1,6 @@
-import {panel,frame,at,mark,title,text,link,row,motion,bySize,muted,paper} from './ui.mjs';
+import {panel,frame,at,mark,title,text,link,row,bySize,muted,paper} from './ui.mjs';
+import {demos} from './demos.mjs';
 
-// The first row runs on Windows and the second runs on Android.
 const windows=[
   ['pulse','PulseMute','PulseMute','Mic mute hotkeys'],
   ['dual','dual-steam','Dual Steam','Two Steam accounts'],
@@ -13,18 +13,17 @@ const android=[
 ];
 
 function project([key,repo,name,caption],column,platform,root){
-  // Two 22-unit gaps sit inside the linked areas. The outer edges stay flush.
+  // The two 22-unit gaps sit inside the links. Keep the artwork within
+  // the original card surfaces, including the taller phone layout.
   const w=[330,340,330][column], x=[0,11,11][column], width=[319,318,319][column];
-  // A short entrance, then the icons stay put while visitors read.
-  const delay=column*.085+(platform==='Android' ? 0.25 : 0);
-  const logo=(left,top,size)=>motion('app',mark(key,left,top,size),delay);
-  const large=logo(26,22,43)+title(83,54,name,27)+text(27,104,caption,21,muted);
-  const compact=logo(133,14,52)+text(width/2,111,name,42,paper,600,'middle');
+  const {art:demo,css}=demos[key]();
+  const large=mark(key,26,22,43)+title(83,54,name,27)+text(27,104,caption,21,muted)+
+    at(236,33,.68,demo);
+  const compact=mark(key,65,14,52)+at(166,6,.78,demo)+text(width/2,111,name,42,paper,600,'middle');
   const art=at(x,18,1,frame(width,134)+bySize(large,compact));
-  const phone=at(x,18,1,frame(width,194)+logo(120,25,78)+text(width/2,160,name,45,paper,600,'middle'));
-  const card=panel(key,w,152,name+' · '+caption+' · '+platform,art,
-    '@keyframes enter{from{transform:translateY(6px);opacity:.55}to{transform:translateY(0);opacity:1}}.app{animation:enter .55s ease-out both}',
-    {height:212,art:phone});
+  const phone=at(x,18,1,frame(width,194)+mark(key,49,25,78)+at(161,17,1.09,demo)+
+    text(width/2,160,name,45,paper,600,'middle'));
+  const card=panel(key,w,152,name+' · '+caption+' · '+platform,art,css,{height:212,art:phone});
   return link(card,root+'/'+repo,w/10);
 }
 

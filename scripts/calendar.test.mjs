@@ -102,3 +102,22 @@ test('The intro keeps the name and site, and all six projects have direct links'
   const projects=rows.slice(1,3).map(row=>[...row.matchAll(/href="https:\/\/github.com\/w-rakeeb\/([^"]+)"/g)].map(m=>m[1]));
   assert.deepEqual(projects,[['PulseMute','dual-steam','click-lock'],['notch-android','tf-track','mic-control-android']]);
 });
+
+test('All six project previews loop in place, with an unchanged still layout',()=>{
+  const keys=['pulse','dual','lock','notch','tf','mic'];
+  const effects=new Set();
+  for(const [i,key] of keys.entries()){
+    const width=i%3===1?340:330;
+    for(const [suffix,height] of [['',152],['-phone',212]]){
+      const name=key+suffix;
+      const read=postfix=>readFileSync('assets/readme/'+name+postfix+'.svg','utf8');
+      const animated=read(''),still=read('-still');
+      assert.ok(animated.includes(`viewBox="0 0 ${width} ${height}"`),name);
+      const css=animated.match(/<style>@media\(prefers-reduced-motion:no-preference\)[\s\S]*?<\/style>\r?\n/)?.[0];
+      assert.ok(css?.includes('infinite'),name);
+      effects.add(css);
+      assert.ok(animated.replace(css,'')===still,name+' must have the same drawing without motion');
+    }
+  }
+  assert.equal(effects.size,keys.length);
+});
