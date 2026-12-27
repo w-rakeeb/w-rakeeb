@@ -224,3 +224,67 @@ test('The pixel W keeps both strokes around the center of the header',()=>{
     }
   }
 });
+
+import {downloads,isAppFile} from './downloads.mjs';
+import {timeline} from './data-panels.mjs';
+
+test('Only app packages count toward the download figures',()=>{
+  for(const file of ['Notch.apk','Dual-Steam-Windows.zip','wRaKeeb.ExE','app-x64.msi','app-portable.7z']){
+    assert.equal(isAppFile(file),true,file);
+  }
+  for(const file of ['StickyN-update.json','StickyN-update.sig','SHA256SUMS.txt','LICENSES.txt',
+    'Historical-source-snapshot-0.1.1.zip','Launcher-Demo-1.0.0.zip','app-symbols.zip','debug.apk','README.md']){
+    assert.equal(isAppFile(file),false,file);
+  }
+});
+test('Per-release and all-time counts handle empty packages, drafts and repeated versions',()=>{
+  const release=(tagName,downloadCount,overrides={})=>({tagName,publishedAt:'2026-12-01',
+    releaseAssets:{totalCount:2,nodes:[{name:'tool.exe',downloadCount},{name:'tool-update.json',downloadCount:990}]},...overrides});
+  const app=(name,nodes)=>({name,latestRelease:{tagName:'v2'},releases:{totalCount:nodes.length,nodes}});
+  const a=app('A',[release('v2',4),release('v1',11),release('v3',5,{isDraft:true})]);
+  const b=app('B',[release('v2',0),release('v1',6)]);
+  const empty=app('C',[release('v2',0,{releaseAssets:{totalCount:0,nodes:[]}})]);
+  const result=downloads([b,a,empty,{...a,isFork:true},{...b,isPrivate:true},{...a,isArchived:true}]);
+  assert.equal(result.total,21);
+  assert.deepEqual(result.byProject.map(p=>[p.name,p.latest,p.count]),[['A',4,15],['B',0,6],['C',null,0]]);
+  assert.throws(()=>downloads([app('D',[release('v2',-1)])]),/Invalid download/);
+  assert.throws(()=>downloads([app('D',[release('v2',1,{releaseAssets:{totalCount:1,nodes:[]}})])]),/Incomplete assets/);
+  assert.throws(()=>downloads([{...a,releases:{nodes:[],totalCount:3}}]),/Incomplete releases/);
+});
+test('The calendar plots real weeks, highlights thresholds once and omits unelapsed weeks',()=>{
+  const chart=calendar(2026,'2026-01-06',fixture(2026,6,i=>[20,79,1,80,60,0][i]));
+  const result=timeline(chart.weeks);
+  assert.deepEqual(result.values,[100,140]);
+  assert.deepEqual([...result.milestones],['2026-01-03','2026-01-05']);
+  const quiet=timeline(calendar(2026,'2026-01-01',fixture(2026,1)).weeks);
+  assert.deepEqual(quiet.values,[0]);
+  assert.equal(quiet.milestones.size,0);
+});
+test('Animated and still variants preserve the approved canvases for the W, device demos and chart',()=>{
+  for(const [id,width,height,stage] of [['hello',1000,180,'--dx:'],['hello-phone',1000,224,'--dy:'],
+    ['nectar',1000,122,'class="received2"'],['nectar-phone',1000,160,'class="audio"'],['calendar',1000,414,'class="trend"']]){
+    const read=suffix=>readFileSync('assets/readme/'+id+suffix+'.svg','utf8').replaceAll('\r\n','\n');
+    const animated=read(''),still=read('-still');
+    assert.ok(animated.includes('viewBox="0 0 '+width+' '+height+'"'),id);
+    assert.ok(animated.includes(stage),id);
+    assert.ok(animated.replace(/<style>@media\(prefers-reduced-motion:no-preference\)[\s\S]*?<\/style>\n/,'')===still,id);
+  }
+});
+
+test('Every header pixel reaches a unique position in the R and returns to the original W',()=>{
+  for(const id of ['hello','hello-phone']){
+    const svg=readFileSync('assets/readme/'+id+'.svg','utf8');
+    assert.match(svg,/@keyframes initials/);
+    assert.doesNotMatch(svg,/--mic:|--pad:|class="(?:meter|buttons|vu)"/);
+    const from=new Set(),to=new Set();
+    const moves=svg.matchAll(/<g class="pixel" style="--dx:(-?\d+)px;--dy:(-?\d+)px;[^"]+"><rect x="(\d+)" y="(\d+)"/g);
+    for(const [,dx,dy,x,y] of moves){
+      from.add(x+','+y);
+      to.add((Number(x)+Number(dx))+','+(Number(y)+Number(dy)));
+    }
+    assert.equal(from.size,180);
+    assert.equal(to.size,180);
+    for(let row=0;row<15;row++)assert.ok(to.has('40,'+row*10));
+    assert.ok(to.has('210,140')&&!to.has('120,40')&&to.has('120,80'));
+  }
+});

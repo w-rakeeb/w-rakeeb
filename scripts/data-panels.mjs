@@ -4,16 +4,55 @@ import {panel,frame,text,rect,dot,motion,arrow,bySize,paper,muted,at,icon,bg,lin
 
 const month='Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
 
+// One point per completed or current week. The trace and heatmap share
+// a playhead. Highlight each day that crosses a hundred contributions.
+export function timeline(weeks){
+  let total=0;
+  const milestones=new Set();
+  const values=[];
+  for(const week of weeks){
+    if(!week.days.some(d=>d.n!==null))break;
+    values.push(week.sum);
+    for(const {date,n} of week.days){
+      const before=Math.floor(total/100);
+      total+=n||0;
+      if(Math.floor(total/100)>before)milestones.add(date);
+    }
+  }
+  return {milestones,values};
+}
+
+function spark(values){
+  const max=Math.max(1,...values);
+  const points=values.map((n,i)=>[+(430*i/Math.max(1,values.length-1)).toFixed(2),+(39-36*n/max).toFixed(2)]);
+  const path=points.map(([x,y],i)=>(i?'L':'M')+x+' '+y).join('');
+  if(!points.length)throw Error('Missing public weeks');
+  const peak=points[values.indexOf(Math.max(...values))];
+  const trace='<path d="'+path+'" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.4" ';
+  const graph=trace+'stroke="#994c47"/>'+trace+'stroke="#ff8c7c" clip-path="url(#sweep)"/>';
+  const cursor=points.map(([x,y],i)=>Math.round(i/Math.max(1,points.length-1)*75*100)/100+'%{transform:translate('+x+'px,'+y+'px)}').join('');
+  const end=points.at(-1);
+  return {drawing:'<defs><clipPath id="sweep"><rect class="window" width="432" height="50" y="-4"/></clipPath></defs>'+
+    graph+dot(peak[0],peak[1],4.7,'#ffb59b')+motion('runner',dot(0,0,5,'#ffe0ce'),null,'opacity="0"'),
+    css:'@keyframes follow{'+cursor+'100%{transform:translate('+end[0]+'px,'+end[1]+'px)}}'};
+}
+
 export function activity({weeks,total,active,year,longest}){
   const step=920/weeks.length, left=42;
   const label=total.toLocaleString('en-US')+(total===1?' contribution':' contributions');
   const colors=['#292e35','#733b38','#af4c45','#e16659','#ff9784'];
+  const {values,milestones}=timeline(weeks);
+  const graph=spark(values);
   let body=frame(1000,390)+
     bySize(text(42,61,label,31,paper,600)+text(958,59,year,24,muted,500,'end'),
            text(40,64,label,46,paper,600)+text(960,63,year,41,muted,500,'end'));
+  // Retain a real gap between the numeric label and the line at phone widths.
+  const compactStart=label.length>17?511:466;
+  body+='<style>@media(max-width:570px){.trend{transform:translate('+compactStart+'px,24px) scaleX('+((840-compactStart)/430).toFixed(3)+')}}</style>'+
+    '<g class="trend" transform="translate(410 24)">'+graph.drawing+'</g>';
   for(const [i,w] of weeks.entries()){
     const x=+(left+step*i).toFixed(2);
-    let lit='';
+    let lit='',highlights='';
     for(const {date,n,row} of w.days){
       if(date.endsWith('-01')){
         const m=Number(date.slice(5,7))-1;
@@ -22,9 +61,14 @@ export function activity({weeks,total,active,year,longest}){
       if(n===null)continue;
       const y=94+row*16;
       body+=rect(x,y,13.6,13.6,2.5,colors[n>=12?4:n>=6?3:n>=3?2:n?1:0]);
-      if(n)lit+=rect(x,y,13.6,13.6,2.5,'#ffded6');
+      lit+=rect(x,y,13.6,13.6,2.5,n?'#ffd8ca':'#434c59');
+      if(milestones.has(date)){
+        highlights+=rect(x-1.1,y-1.1,15.8,15.8,3.2,'#ffb693')+rect(x+3.5,y+3.5,6.6,6.6,1.4,'#823f3d');
+      }
     }
-    if(lit)body+=motion('scan',lit,(-9+i*.135).toFixed(2),'opacity="0"');
+    const delay=+(i*12/Math.max(1,values.length-1)).toFixed(3);
+    if(lit)body+=motion('scan',lit,delay,'opacity="0"');
+    if(highlights)body+=motion('milestone',highlights,delay,'opacity="0"');
   }
   const days=weeks.flatMap(w=>w.days).filter(d=>d.n!==null).slice(-30);
   const recent=days.reduce((sum,d)=>sum+d.n,0);
@@ -36,9 +80,18 @@ export function activity({weeks,total,active,year,longest}){
     body+=bySize(text(x,313,n,31,paper,600)+text(x,353,caption,21,muted),
                  text(x,320,n,47,paper,600)+text(x,366,caption,38,muted));
   }
-  const alt=year+' · '+label+' across '+active+' active days. Longest streak '+streak+'. '+span+' · '+recent+' contributions.';
+  const alt=year+' · '+label+' across '+active+' active days. Longest streak '+streak+'. '+span+' · '+recent+' contributions. Weekly peak '+Math.max(...values)+'.';
   return panel('calendar',1000,414,alt,at(0,24,1,body),
-    '@keyframes scan{0%,10%,100%{opacity:0}5%{opacity:.59}}.scan{animation:scan 10s ease-in-out infinite}');
+    graph.css+[
+      '@keyframes scan{0%,5%,100%{opacity:0}1%{opacity:.76}}',
+      '@keyframes milestone{0%,10%,100%{opacity:0}1%,6%{opacity:1}}',
+      '.scan{animation:scan 16s ease-out infinite}.milestone{animation:milestone 16s ease-in-out infinite}',
+      '@keyframes draw{0%{transform:scaleX(0)}75%,95%{transform:scaleX(1)}100%{transform:scaleX(0)}}',
+      '.window{animation:draw 16s linear infinite}',
+      '@keyframes showPoint{0%,80%,100%{opacity:0}2%,75%{opacity:1}}',
+      '.runner{animation:follow 16s linear infinite,showPoint 16s linear infinite}'
+    ].join(''));
+
 }
 
 // Bound variable-length tags and language names before they reach the next column.
@@ -65,13 +118,11 @@ function strip(w,h,left,right){
   return frame(w,h)+(!left?rect(0,0,18,h,0,bg):'')+(!right?rect(w-18,0,18,h,0,bg):'');
 }
 
-function branch(colors){
-  const track=`<path d="M5 21H185M31 21C51 21 47 5 65 5H93C115 5 108 21 132 21" stroke="#536070" fill="none" stroke-width="3" stroke-linecap="round"/>`;
-  const nodes=[[18,21],[79,5],[150,21]];
-  return track+nodes.map(([x,y],i)=>dot(x,y,8,bg)+dot(x,y,5.8,colors[2-i]||muted)).join('');
+function downloadsIcon(x,y,k){
+  return at(x,y,k,'<path d="M10 1v11m-4-4 4 4 4-4M2 13v3q0 2 2 2h12q2 0 2-2v-3" stroke="#b7bec8" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>');
 }
 
-function releaseCard(project,i,apps,width){
+function releaseCard(project,i,apps,width,packages){
   const {name,art}=apps[i],tag=project.latestRelease.tagName;
   const left=i===0,right=i===apps.length-1;
   const short={'Codex Discord Rich Presence':'Codex RPC','Vencord Auto Repair':'Vencord',
@@ -79,6 +130,9 @@ function releaseCard(project,i,apps,width){
     'Call Scheduler':'Scheduler'};
   const label=estimate(name)>7.4&&Object.hasOwn(short,name)?short[name]:name;
   const version=tag.replace(/^desktop-(?=v?\d)/,'').replace(/-stable$/,'');
+  const count=packages.byProject.find(r=>r.name===project.name).latest;
+  const fmt=n=>n.toLocaleString('en-US');
+  const quantity=count===null?'':count>=10000?(count/1000).toFixed(1)+'k':fmt(count);
   function copy(x,y,cap,size,space,anchor){
     const line=(s,dy,k,color,weight)=>{
       const min=Math.floor(k*.8);
@@ -86,12 +140,24 @@ function releaseCard(project,i,apps,width){
       const visible=estimate(s)*fontSize<=cap?s:fit(s,cap/min-1);
       return text(x,y+dy,visible,fontSize,color,weight,anchor);
     };
-    return line(label,0,size,paper,600)+line(version,space,size*.84,muted,500);
+    const heading=line(label,0,size,paper,600);
+    if(!quantity)return heading+line(version,space,size*.84,muted,500);
+    const measure=s=>Array.from(s).reduce((n,c)=>n+(c==='.'?.25:.57),0);
+    const digits=measure(quantity),gap=1.84;
+    const fs=Math.min(size*.84,cap/(measure(version)+gap+digits));
+    if(fs<size*.63)return heading+line(version,space,size*.84,muted,500);
+    const start=anchor==='middle'?x-(measure(version)+gap+digits)*fs/2:x;
+    const glyphX=start+fs*(measure(version)+.58);
+    return heading+text(start,y+space,version,fs,muted,500)+
+      downloadsIcon(glyphX,y+space-.77*fs,fs/22)+
+      text(glyphX+1.09*fs,y+space,quantity,fs,muted,500);
   }
-  const graph=branch(apps.map(a=>a.color));
+  const aggregate=fmt(packages.total)+' total download'+(packages.total===1?'':'s');
   function heading(mobile){
     const title=left?text(mobile?25:42,mobile?46:56,'Latest releases',mobile?39:30,paper,600):'';
-    return title+(right?at(width-221,mobile?18:29,1,graph):'');
+    const metric=right?text(width-(mobile?25:42),mobile?46:55,aggregate,
+      Math.min(mobile?32:23,Math.floor(294/estimate(aggregate))),muted,500,'end'):'';
+    return title+metric;
   }
   const offset=left?40:20;
   const big=heading(false)+at(offset,90,.87,art)+copy(offset+133,119,152,26,37,'start');
@@ -101,17 +167,17 @@ function releaseCard(project,i,apps,width){
   const css=releaseCSS+`
     .stage1,.stage2,.install{animation-delay:-${[0,5.3,2.6][i]}s}`;
   const asset=panel(['latest','release-2','release-3'][i],width,220,
-    'Latest releases · '+name+' '+tag,at(0,18,1,content),css,{
+    'Latest releases · '+name+' '+tag+(count===null?'':' · '+fmt(count)+(count===1?' download':' downloads'))+(right?' · '+aggregate+' across all apps':''),at(0,18,1,content),css,{
       height:307,art:at(0,18,1,strip(width,289,left,right)+phone)
     });
   return asset;
 }
 
-export function releaseLinks(projects,apps,root){
+export function releaseLinks(projects,apps,root,packages){
   const widths=[[1000],[500,500],[330,340,330]][projects.length-1];
   return projects.map((project,i)=>{
     const tag=encodeURIComponent(project.latestRelease.tagName);
-    return link(releaseCard(project,i,apps,widths[i]),root+'/'+project.name+'/releases/tag/'+tag,widths[i]/10);
+    return link(releaseCard(project,i,apps,widths[i],packages),root+'/'+project.name+'/releases/tag/'+tag,widths[i]/10);
   });
 }
 

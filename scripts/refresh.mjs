@@ -1,3 +1,4 @@
+import {downloads} from './downloads.mjs';
 import {latestReleases,releasePreview} from './releases.mjs';
 import {header,nectarLink} from './profile.mjs';
 import {projectRows} from './products.mjs';
@@ -14,10 +15,11 @@ const today=profileDay(new Date()), year=Number(today.slice(0,4));
 const q=`query($after:String){
   user(login:"${login}"){
     allPublic:repositories(privacy:PUBLIC,ownerAffiliations:OWNER,first:1){totalCount}
-    repositories(privacy:PUBLIC,isFork:false,first:100,ownerAffiliations:OWNER,after:$after){
+    repositories(privacy:PUBLIC,isFork:false,first:25,ownerAffiliations:OWNER,after:$after){
       pageInfo{hasNextPage endCursor}
       nodes{name isArchived isPrivate isFork primaryLanguage{name color}
         latestRelease{tagName publishedAt isDraft isPrerelease}
+        releases(first:50){totalCount nodes{tagName publishedAt isDraft releaseAssets(first:30){totalCount nodes{name downloadCount}}}}
       }
     }
   }
@@ -34,6 +36,17 @@ do {
   repos.push(...repositories.nodes.filter(r=>!r.isArchived&&!r.isPrivate&&!r.isFork&&r.name!==login));
   after=repositories.pageInfo.hasNextPage?repositories.pageInfo.endCursor:null;
 }while(after);
+// Fall back to paginated release metadata when a repository outgrows the first query.
+for(const repo of repos){
+  const history=repo.releases;
+  if(history.nodes.length<history.totalCount||history.nodes.some(r=>r.releaseAssets.nodes.length<r.releaseAssets.totalCount)){
+    const page=execFileSync('gh',['api','--paginate','repos/'+login+'/'+repo.name+'/releases?per_page=100','--jq',
+      '.[] | {tagName:.tag_name,publishedAt:.published_at,isDraft:.draft,releaseAssets:{totalCount:(.assets|length),nodes:[.assets[]|{name,downloadCount:.download_count}]}}'],
+      {encoding:'utf8',maxBuffer:8_000_000});
+    history.nodes=page.trim().split(/\r?\n/).filter(Boolean).map(line=>JSON.parse(line));
+  }
+}
+const packages=downloads(repos);
 const url='https://github.com/users/'+login+'/contributions?from='+year+'-01-01&to='+today;
 const html=execFileSync('curl',['-fsSL','--retry','3','--max-time','25','-H','Accept-Language: en-US',url],{encoding:'utf8',maxBuffer:3_000_000});
 const chart=publicDays(html);
@@ -59,8 +72,9 @@ const blocks=[
  ...projectRows(root),
  row(link(nectarLink(commits),'https://github.com/'+upstream+'/commits/main/?author='+login)),
  row(link(activity(stats),root+'?tab=overview&from='+year+'-01-01&to='+today)),
- row(...releaseLinks(releases,apps,root)),
+ row(...releaseLinks(releases,apps,root,packages)),
  row(link(languages(repos),all+'&type=source',56),link(browse(publicCount,apps),all,44))
 ];
 writeFileSync('README.md',blocks.join('\n\n')+'\n');
+console.log(packages.total,'app downloads across',packages.byProject.length,'projects');
 console.log(year,stats.total,'contributions,',stats.active,'active days,',repos.length,'projects,',commits,'NectarLink commits');
