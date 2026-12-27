@@ -1,7 +1,7 @@
-import {newestRelease} from './releases.mjs';
+import {latestReleases,releasePreview} from './releases.mjs';
 import {header,nectarLink} from './profile.mjs';
 import {projectRows} from './products.mjs';
-import {activity,languages,latest,browse} from './data-panels.mjs';
+import {activity,languages,releaseLinks,browse} from './data-panels.mjs';
 import {link,row} from './ui.mjs';
 import {publicDays} from './public-days.mjs';
 import {execFileSync} from 'node:child_process';
@@ -39,7 +39,8 @@ const html=execFileSync('curl',['-fsSL','--retry','3','--max-time','25','-H','Ac
 const chart=publicDays(html);
 const stats=calendar(year,today,chart.days);
 if(stats.total!==chart.totalContributions||!repos.length)throw Error('Incomplete GitHub snapshot');
-const release=newestRelease(repos);
+const releases=latestReleases(repos);
+const apps=releases.map(r=>releasePreview(r.name));
 
 const root='https://github.com/'+login, all=root+'?tab=repositories';
 const upstream='thtbee/nectarlink';
@@ -58,9 +59,8 @@ const blocks=[
  ...projectRows(root),
  row(link(nectarLink(commits),'https://github.com/'+upstream+'/commits/main/?author='+login)),
  row(link(activity(stats),root+'?tab=overview&from='+year+'-01-01&to='+today)),
- row(link(languages(repos),all+'&type=source')),
- row(link(latest(release),root+'/'+release.name+'/releases/tag/'+encodeURIComponent(release.latestRelease.tagName),56),
-        link(browse(publicCount),all,44))
+ row(...releaseLinks(releases,apps,root)),
+ row(link(languages(repos),all+'&type=source',56),link(browse(publicCount,apps),all,44))
 ];
 writeFileSync('README.md',blocks.join('\n\n')+'\n');
 console.log(year,stats.total,'contributions,',stats.active,'active days,',repos.length,'projects,',commits,'NectarLink commits');

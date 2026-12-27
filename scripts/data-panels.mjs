@@ -1,5 +1,6 @@
-import {releasePreview,releaseCSS} from './releases.mjs';
-import {panel,frame,text,rect,dot,motion,arrow,bySize,paper,muted,at,icon} from './ui.mjs';
+import {folder,folderCSS} from './folder.mjs';
+import {releaseCSS} from './releases.mjs';
+import {panel,frame,text,rect,dot,motion,arrow,bySize,paper,muted,at,icon,bg,link,repeat} from './ui.mjs';
 
 const month='Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
 
@@ -58,36 +59,59 @@ function fit(s,ems){
   }
   return prefix;
 }
-// Preserve the version when a long project name needs a shorter display label.
-// The unabridged name and tag remain in the accessible label and release URL.
-function releaseText(name,tag,x,y,width,size,min){
-  let label=name+' '+tag;
+// Three independent links form one continuous release strip. Keep the background
+// round only at the two outside ends and use the same gutter as the other rows.
+function strip(w,h,left,right){
+  return frame(w,h)+(!left?rect(0,0,18,h,0,bg):'')+(!right?rect(w-18,0,18,h,0,bg):'');
+}
+
+function branch(colors){
+  const track=`<path d="M5 21H185M31 21C51 21 47 5 65 5H93C115 5 108 21 132 21" stroke="#536070" fill="none" stroke-width="3" stroke-linecap="round"/>`;
+  const nodes=[[18,21],[79,5],[150,21]];
+  return track+nodes.map(([x,y],i)=>dot(x,y,8,bg)+dot(x,y,5.8,colors[2-i]||muted)).join('');
+}
+
+function releaseCard(project,i,apps,width){
+  const {name,art}=apps[i],tag=project.latestRelease.tagName;
+  const left=i===0,right=i===apps.length-1;
   const short={'Codex Discord Rich Presence':'Codex RPC','Vencord Auto Repair':'Vencord',
     'Wrakeeb Launcher':'Launcher','Brightness Control':'Brightness','Running Services':'Services',
     'Call Scheduler':'Scheduler'};
-  const available=width/min;
-  if(estimate(label)>available){
-    tag=tag.replace(/^desktop-(?=v?\d)/,'').replace(/-stable$/,'');
-    if(estimate(name+' '+tag)>available && Object.hasOwn(short,name))name=short[name];
-    label=name+' '+tag;
-    if(estimate(label)>available){
-      const suffix=' '+tag;
-      label=fit(name,Math.max(1,available-estimate(suffix)-1))+suffix;
-    }
+  const label=estimate(name)>7.4&&Object.hasOwn(short,name)?short[name]:name;
+  const version=tag.replace(/^desktop-(?=v?\d)/,'').replace(/-stable$/,'');
+  function copy(x,y,cap,size,space,anchor){
+    const line=(s,dy,k,color,weight)=>{
+      const min=Math.floor(k*.8);
+      const fontSize=Math.min(k,Math.max(min,Math.floor(cap/estimate(s))));
+      const visible=estimate(s)*fontSize<=cap?s:fit(s,cap/min-1);
+      return text(x,y+dy,visible,fontSize,color,weight,anchor);
+    };
+    return line(label,0,size,paper,600)+line(version,space,size*.84,muted,500);
   }
-  return text(x,y,fit(label,available),Math.max(min,Math.min(size,Math.floor(width/estimate(label)))),paper,600);
+  const graph=branch(apps.map(a=>a.color));
+  function heading(mobile){
+    const title=left?text(mobile?25:42,mobile?46:56,'Latest releases',mobile?39:30,paper,600):'';
+    return title+(right?at(width-221,mobile?18:29,1,graph):'');
+  }
+  const offset=left?40:20;
+  const big=heading(false)+at(offset,90,.87,art)+copy(offset+133,119,152,26,37,'start');
+  const small=heading(true)+at(width/2-53,62,.79,art)+copy(width/2,157,277,34,31,'middle');
+  const phone=heading(true)+at(width/2-86,72,1.28,art)+copy(width/2,221,282,43,44,'middle');
+  const content=strip(width,202,left,right)+bySize(big,small);
+  const css=releaseCSS+`
+    .stage1,.stage2,.install{animation-delay:-${[0,5.3,2.6][i]}s}`;
+  const asset=panel(['latest','release-2','release-3'][i],width,220,
+    'Latest releases · '+name+' '+tag,at(0,18,1,content),css,{
+      height:307,art:at(0,18,1,strip(width,289,left,right)+phone)
+    });
+  return asset;
 }
 
-export function latest({name:repo,latestRelease:{tagName:tag}}){
-  const {name,art}=releasePreview(repo);
-  const body=bySize(text(42,43,'Latest release',21,muted)+releaseText(name,tag,42,86,283,27,21)+
-      at(337,24,.9,art)+arrow(481,44,28),
-    text(33,43,'Latest release',33,muted)+releaseText(name,tag,33,91,294,39,27)+
-      at(340,26,.84,art)+arrow(477,39,37));
-  return panel('latest',560,136,'Latest release · '+name+' '+tag,at(0,18,1,frame(549,118)+body),releaseCSS,{
-    height:218,
-    art:at(0,18,1,frame(549,200)+text(36,74,'Latest release',41,muted)+at(313,19,1,art)+arrow(470,37,45)+
-      releaseText(name,tag,36,149,475,47,36))
+export function releaseLinks(projects,apps,root){
+  const widths=[[1000],[500,500],[330,340,330]][projects.length-1];
+  return projects.map((project,i)=>{
+    const tag=encodeURIComponent(project.latestRelease.tagName);
+    return link(releaseCard(project,i,apps,widths[i]),root+'/'+project.name+'/releases/tag/'+tag,widths[i]/10);
   });
 }
 
@@ -116,46 +140,47 @@ export function languages(repos){
   const entries=languageCounts(repos);
   const total=entries.reduce((sum,l)=>sum+l.count,0);
   if(!total)throw Error('Missing primary language data');
-  const label=total+(total===1?' repo':' repos');
-  const header=bySize(text(42,60,'Primary languages',30,paper,600)+text(958,58,label,23,muted,500,'end'),
-                      text(42,63,'Primary languages',44,paper,600)+text(958,62,label,40,muted,500,'end'));
-  let bars='',desktop='',compact='',x=42;
-  const weights=entries.map(l=>Math.max(9,Math.min(14,l.name.length+5)));
-  const sum=weights.reduce((a,b)=>a+b,0);
-  let left=42;
-  for(const [i,l] of entries.entries()){
-    const color=tint(l.color);
-    const width=920*l.count/total;
-    bars+=rect(x,95,Math.max(1,width-4),15,4,color);
-    x+=width;
-    desktop+=dot(left+7,156,6.5,color)+text(left+24,164,fit(l.name,6.6)+' ('+l.count+')',21,paper,500);
-    left+=916*weights[i]/sum;
-    const cx=[42,321,642,42,321][i],cy=i<3?176:243;
-    compact+=dot(cx+11,cy-12,10,color)+text(cx+35,cy,fit(l.name,i===4?10:6.4)+' ('+l.count+')',37,paper,500);
+  const count=total+(total===1?' repo':' repos');
+  const colors=entries.map(l=>tint(l.color));
+  // One segment for each source repo, in the same order as the legend.
+  const step=473/total;
+  let index=0;
+  const meter=entries.map(({count},i)=>repeat(count,()=>{
+    const n=index++;
+    return motion('segment',rect(n*step,0,step*.87,10,2.5,colors[i]),-n/10);
+  })).join('');
+  const notes=entries.map(l=>l.name+' ('+l.count+')').join(', ');
+  function legend(mode){
+    const size=[19,26,34][mode], r=[5,6,8][mode];
+    const xs=[[40,130,239,332,434],[35,193,368,35,193],[35,199,370,35,199]][mode];
+    const ys=[[96,96],[72,105],[128,175]][mode];
+    const codes={PowerShell:'PS',TypeScript:'TS',JavaScript:'JS',Python:'Py',Kotlin:'Kt',Rust:'Rust'};
+    return entries.map(({name,count},i)=>{
+      const label=fit(codes[name]||name,4.2)+' ('+count+')';
+      const x=xs[i],y=ys[i<3?0:1];
+      return dot(x,y-size*.34,r,colors[i])+text(x+r*2.3,y,label,size,paper,500);
+    }).join('');
   }
-  const alt='Primary languages in '+label+' · '+entries.map(l=>l.name+' ('+l.count+')').join(', ');
-  const banner=frame(1000,202);
-  const bar=bars+motion('bar',rect(42,95,916,15,4,paper),0,'opacity="0"');
-  const reveal='@keyframes reveal{0%,100%{opacity:0}40%{opacity:.16}}.bar{animation:reveal 1.7s ease-in-out both}';
-  const narrow=entries.map((l,i)=>{
-    const short=({PowerShell:'PS',TypeScript:'TS',JavaScript:'JS'})[l.name]||fit(l.name,3.1);
-    const x=42+920*i/entries.length;
-    return dot(x+8,156,8,tint(l.color))+text(x+25,168,short+' ('+l.count+')',33,paper,500);
-  }).join('');
-  return panel('languages',1000,220,alt,at(0,18,1,banner+header+bar+bySize(desktop,narrow)),reveal,{
-    height:307,
-    art:at(0,18,1,frame(1000,289)+header+bar+compact)
-  });
+  const heading=(x,y,size,s)=>text(x,y,s,size,paper,600)+text(549-x,y,count,size*.88,muted,500,'end');
+  const large=heading(38,36,24,'Primary languages')+at(38,52,1,meter)+legend(0);
+  const compact=heading(31,35,30,'Languages')+legend(1);
+  const phone=heading(32,51,40,'Languages')+at(35,74,1,meter)+legend(2);
+  return panel('languages',560,136,'Primary languages in '+count+' · '+notes,
+    at(0,18,1,frame(549,118)+bySize(large,compact)),
+    `@keyframes meter{0%,9%,100%{opacity:1}4%{opacity:.62}}
+    .segment{animation:meter 8s ease-in-out infinite}`,{
+      height:218,art:at(0,18,1,frame(549,200)+phone)
+    });
 }
 
-export function browse(count){
-  const label=count+' public';
-  const surface=frame(429,118);
+export function browse(count,apps){
+  const label=count+' public',art=folder(apps.map(a=>a.tile));
   const body=bySize(text(40,43,label,21,muted)+text(40,86,'All repos',27,paper,600)+icon('arrow-right',356,44,30),
     text(32,43,label,33,muted)+text(32,91,'All repos',39,paper,600)+icon('arrow-right',355,39,38));
-  return panel('repos',440,136,'Browse all '+count+' public repos',at(11,18,1,surface+body),'',{
-    height:218,
-    art:at(11,18,1,frame(429,200)+text(32,74,label,41,muted)+
-      text(32,149,'All repos',47,paper,600)+icon('arrow-right',342,111,46))
-  });
+  return panel('repos',440,136,'Browse all '+count+' public repos',
+    at(11,18,1,frame(429,118)+body+at(212,11,.95,art)),folderCSS,{
+      height:218,
+      art:at(11,18,1,frame(429,200)+text(32,74,label,41,muted)+
+        text(32,149,'All repos',47,paper,600)+at(228,49,.88,art)+icon('arrow-right',342,111,46))
+    });
 }

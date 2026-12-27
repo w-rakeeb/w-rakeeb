@@ -1,4 +1,4 @@
-import {newestRelease,releasePreview} from './releases.mjs';
+import {latestReleases,releasePreview} from './releases.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {languageCounts} from './data-panels.mjs';
@@ -57,8 +57,8 @@ const md=readFileSync('README.md','utf8');
 const rows=md.match(/<div>.*?<\/div>/g);
 const pictures=md.match(/<picture>.*?<\/picture>/g);
 test('The layout fills every row and groups six projects into two rows',()=>{
-  assert.deepEqual(rows.map(row=>row.match(/<img /g).length),[1,3,3,1,1,1,2]);
-  assert.equal(md.match(/<a href=/g).length,12);
+  assert.deepEqual(rows.map(row=>row.match(/<img /g).length),[1,3,3,1,1,3,2]);
+  assert.equal(md.match(/<a href=/g).length,14);
   for(const row of rows){
     const widths=[...row.matchAll(/<img width="([.\d]+)%"/g)];
     assert.equal(widths.reduce((sum,item)=>sum+Number(item[1]),0),100);
@@ -74,10 +74,10 @@ test('Every desktop and phone asset is present with readable alternative text',(
       all.add(id);
     }
   }
-  assert.equal(all.size,44);
+  assert.equal(all.size,54);
 });
 test('Reduced-motion sources take priority over the regular phone and desktop art',()=>{
-  for(const id of ['hello','pulse','dual','lock','notch','tf','mic','nectar','calendar','languages','latest']){
+  for(const id of ['hello','pulse','dual','lock','notch','tf','mic','nectar','calendar','languages','latest','release-2','release-3','repos']){
     const pic=pictures.find(p=>p.includes('/'+id+'.svg?'));
     const ids=[...pic.matchAll(/\/readme\/([\w-]+)\.svg/g)].map(m=>m[1]);
     assert.deepEqual(ids,id==='calendar'?[id+'-still',id]:[id+'-phone-still',id+'-phone',id+'-still',id]);
@@ -161,9 +161,9 @@ test('Release selection follows publication time, skipping drafts and prerelease
   const old=fixture('notch-android',10), next=fixture('dual-steam',11);
   const skipped=[fixture('dev',14,{isDraft:true}),fixture('beta',15,{isPrerelease:true}),
     {name:'empty',latestRelease:null},fixture('pending',16,{publishedAt:null})];
-  assert.equal(newestRelease([...skipped,old]),old);
-  assert.equal(newestRelease([next,...skipped,old]),next);
-  assert.throws(()=>newestRelease(skipped),/Incomplete release history/);
+  assert.equal(latestReleases([...skipped,old])[0],old);
+  assert.equal(latestReleases([next,...skipped,old])[0],next);
+  assert.throws(()=>latestReleases(skipped),/Incomplete release history/);
 });
 
 test('Release mockups match every existing app and support new repositories',()=>{
@@ -180,19 +180,47 @@ test('Release mockups match every existing app and support new repositories',()=
   assert.ok(unknown.art!==releasePreview('another-app').art);
 });
 
-test('Latest release links to the matching mockup with unchanged dimensions and still variants',()=>{
-  const [,repo,tag]=rows.at(-1).match(/w-rakeeb\/([^/]+)\/releases\/tag\/([^"]+)/);
-  const {art}=releasePreview(repo);
-  const pic=pictures.find(p=>p.includes('/latest.svg?'));
-  assert.ok(pic.includes('width="56%"'));
-  assert.ok(pic.includes(decodeURIComponent(tag).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')));
+test('The release list and folder use the same three projects in publication order',()=>{
+  const links=[...rows[5].matchAll(/w-rakeeb\/([^/]+)\/releases\/tag\/([^"]+)/g)];
+  assert.equal(new Set(links.map(m=>m[1])).size,links.length);
+  const tiles=[];
+  for(const [i,[,repo,tag]] of links.entries()){
+    const {art,tile}=releasePreview(repo);
+    tiles.push(tile);
+    const slug=['latest','release-2','release-3'][i];
+    const pic=pictures.find(p=>p.includes('/'+slug+'.svg?'));
+    assert.ok(pic.includes(decodeURIComponent(tag).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')));
+    for(const [suffix,height] of [['',220],['-phone',307]]){
+      const svg=readFileSync('assets/readme/'+slug+suffix+'.svg','utf8');
+      assert.ok(svg.includes(' '+height+'" role="img"'));
+      assert.ok(svg.includes(art));
+    }
+  }
+  const count=pictures.at(-1).match(/Browse all (\d+) public repos/)[1];
+  assert.ok(pictures.at(-1).includes('width="44%"'));
   for(const [suffix,height] of [['',136],['-phone',218]]){
-    const read=postfix=>readFileSync('assets/readme/latest'+suffix+postfix+'.svg','utf8').replaceAll('\r\n','\n');
+    const read=postfix=>readFileSync('assets/readme/repos'+suffix+postfix+'.svg','utf8').replaceAll('\r\n','\n');
     const animated=read(''),still=read('-still');
-    assert.ok(animated.includes(`viewBox="0 0 560 ${height}"`));
-    assert.ok(animated.includes(art));
-    const css=animated.match(/<style>@media\(prefers-reduced-motion:no-preference\)[\s\S]*?<\/style>\n/)?.[0];
-    assert.ok(css?.includes('infinite'));
-    assert.ok(animated.replace(css,'')===still);
+    assert.ok(animated.includes(`viewBox="0 0 440 ${height}"`));
+    assert.ok(still.includes('>'+count+' public</text>'));
+    for(const tile of tiles)assert.ok(still.includes(tile));
+    assert.ok(animated.includes('openFolder'));
+    assert.ok(animated.replace(/<style>@media\(prefers-reduced-motion:no-preference\)[\s\S]*?<\/style>\n/,'')===still);
+  }
+});
+
+test('Publication dates replace the oldest card without repeating projects',()=>{
+  const repos=['one','two','three','four'].map((name,i)=>({name,latestRelease:{publishedAt:'2026-01-0'+(i+1)}}));
+  assert.deepEqual(latestReleases(repos).map(p=>p.name),['four','three','two']);
+  repos[0].latestRelease.publishedAt='2026-03-12';
+  assert.deepEqual(latestReleases(repos).map(p=>p.name),['one','four','three']);
+});
+
+test('The pixel W keeps both strokes around the center of the header',()=>{
+  for(const suffix of ['','-phone']){
+    const drawing=readFileSync('assets/readme/hello'+suffix+'-still.svg','utf8');
+    for(const x of [0,120,240]){
+      assert.ok(drawing.includes('<rect x="'+x+'" y="0" width="8.1"'),suffix+' stroke at '+x);
+    }
   }
 });

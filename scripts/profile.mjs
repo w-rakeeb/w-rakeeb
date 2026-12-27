@@ -1,18 +1,26 @@
 import {pairing,pairingCSS} from './demos.mjs';
 import {panel,frame,text,title,arrow,mark,rect,motion,bySize,muted,at} from './ui.mjs';
 
-// Rebuild the Wrakeeb W from the same little squares as the calendar.
-function monogram(x=677,y=45,k=1){
+// The pixels share their spacing with the calendar. A sparse graphite field
+// picks up the same wave as the mark, keeping the name clear on the left.
+function monogram(x,y,k){
   const columns=[];
-  for(let col=0;col<25;col++){
+  for(let col=-24;col<30;col++){
     let squares='';
     for(let row=0;row<15;row++){
-      const x=Math.min(col,24-col);
-      const outer=Math.round(row*.375),inner=Math.round(12-row*.38);
-      if(!(x>=outer && x<=outer+3) && Math.abs(x-inner)>1)continue;
-      squares+=rect(col*10,row*10,8.1,8.1,1.9,'#ff7365');
+      const d=Math.min(col,24-col),outer=Math.round(row*.375),inner=Math.round(12-row*.38);
+      const active=(d>=outer&&d<=outer+3)||Math.abs(d-inner)<=1;
+      if(active){
+        squares+=rect(col*10,row*10,8.1,8.1,1.9, ['#ff8475','#ff7365','#f8665b','#df554c'][Math.abs(d-outer)%4]);
+      }else{
+        const strength=Math.min(1,(col+25)/23,(31-col)/4)*Math.min(1,(row+1)/4,(15-row)/4);
+        const grain=((col+29)*47+row*31+row*(col+34)*11)%17;
+        if(grain>strength*18)continue;
+        const edge=Math.round(2+strength*3.5);
+        squares+=rect(col*10+(8-edge)/2,row*10+(8-edge)/2,edge,edge,1,grain<3?'#332628':'#20242a');
+      }
     }
-    columns.push(motion('ink',squares,col*.095));
+    columns.push(motion('ink',squares,+((col+24)*.062-1.7).toFixed(3)));
   }
   return at(x,y,k,columns.join(''));
 }
@@ -24,7 +32,7 @@ export function header(){
       title(39,85,'Ra Kib',79)+text(44,147,site,36,muted,500)+arrow(292,118,34))+
     monogram(747,34,.76);
   return panel('hello',1000,180,'Ra Kib · '+site,body,
-    '@keyframes ink {0%,22%,100%{opacity:1}11%{opacity:.52}}.ink{animation:ink 10s ease-in-out infinite}',{
+    '@keyframes ink{0%,17%,100%{transform:translateY(0);opacity:1}6%{transform:translateY(-3px);opacity:.58}10%{transform:translateY(1px);opacity:1}}.ink{animation:ink 9s ease-in-out infinite}',{
       height:224,
       art:frame(1000,224,'#13161b')+title(40,104,'Ra Kib',94)+
         text(46,179,site,44,muted,500)+arrow(346,144,40)+monogram(716,45,.9)

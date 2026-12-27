@@ -3,7 +3,7 @@ import {at, dot, mark, motion, rect, repeat} from './ui.mjs';
 // The progress rail and the two changes in each miniature share one timeline.
 // With the stylesheet removed the release is complete.
 export const releaseCSS=`
-  .install,.stage1,.stage2{animation:6s ease-in-out infinite}
+  .install,.stage1,.stage2{animation:8s ease-in-out infinite}
   @keyframes install{0%,5%{transform:scaleX(.04)}31%{transform:scaleX(.49)}42%{transform:scaleX(.58)}65%,100%{transform:scaleX(1)}0%,98%,100%{opacity:0}6%,88%{opacity:1}}
   .install{animation-name:install}
   @keyframes firstStep{0%,24%,98%,100%{opacity:0}32%,89%{opacity:1}}
@@ -11,11 +11,11 @@ export const releaseCSS=`
   .stage1{animation-name:firstStep}
   .stage2{animation-name:secondStep}`;
 
-export function newestRelease(repos){
-  const [project]=repos.filter(({latestRelease:r})=>r&&r.publishedAt&&!r.isDraft&&!r.isPrerelease)
+export function latestReleases(repos){
+  const projects=repos.filter(({latestRelease:r})=>r&&r.publishedAt&&!r.isDraft&&!r.isPrerelease)
     .sort((a,b)=>b.latestRelease.publishedAt.localeCompare(a.latestRelease.publishedAt));
-  if(!project)throw Error('Incomplete release history');
-  return project;
+  if(!projects.length)throw Error('Incomplete release history');
+  return projects.slice(0,3);
 }
 
 const ink='#171c23', dim='#536173', soft='#a1afbf';
@@ -125,5 +125,5 @@ export function releasePreview(repo){
     `<rect x="1" y="1" width="132" height="76" rx="13" fill="none" stroke="#414b58" stroke-width="2"/>`+
     at(13,11,1,tile)+at(65,11,1,action(c))+
     at(13,60,1,bar(0,0,108,'#414c59',6)+motion('install',bar(0,0,108,c,6)));
-  return {name,art};
+  return {name,art,tile,color:c};
 }
