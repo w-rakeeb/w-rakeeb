@@ -121,7 +121,7 @@ test('All six project previews loop in place, with an unchanged still layout',()
     const width=i%3===1?340:330;
     for(const [suffix,height] of [['',152],['-phone',212]]){
       const name=key+suffix;
-      const read=postfix=>readFileSync('assets/readme/'+name+postfix+'.svg','utf8');
+      const read=postfix=>readFileSync('assets/readme/'+name+postfix+'.svg','utf8').replaceAll('\r\n','\n');
       const animated=read(''),still=read('-still');
       assert.ok(animated.includes(`viewBox="0 0 ${width} ${height}"`),name);
       const css=animated.match(/<style>@media\(prefers-reduced-motion:no-preference\)[\s\S]*?<\/style>\r?\n/)?.[0];
@@ -191,7 +191,7 @@ test('The release list and folder use the same three projects in publication ord
     const pic=pictures.find(p=>p.includes('/'+slug+'.svg?'));
     assert.ok(pic.includes(decodeURIComponent(tag).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')));
     for(const [suffix,height] of [['',220],['-phone',307]]){
-      const svg=readFileSync('assets/readme/'+slug+suffix+'.svg','utf8');
+      const svg=readFileSync('assets/readme/'+slug+suffix+'.svg','utf8').replaceAll('\r\n','\n');
       assert.ok(svg.includes(' '+height+'" role="img"'));
       assert.ok(svg.includes(art));
     }
