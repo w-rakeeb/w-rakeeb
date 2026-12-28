@@ -75,6 +75,34 @@ function schedule(c){
     step(1,dot(17,27,3.5,c))+step(2,dot(41,25,16,ink)+dot(41,25,13,c)+line('M41 18v7l5 3',ink));
 }
 
+export const workspaceCSS=`
+@keyframes mcUse {
+  0%,10%,100%{transform:scaleX(1);fill:#9faaff}
+  33%{transform:scaleX(.29);fill:#9faaff}
+  41%,82%{transform:scaleX(.12);fill:#ff887d}
+}
+@keyframes mcMove {
+  0%,42%,94%,100%{transform:translateY(0)}
+  53%,83%{transform:translateY(22px)}
+}
+@keyframes mcNext {
+  0%,41%,100%{fill:#60708a}
+  54%,83%{fill:#9faaff}
+}
+.mcQuota{animation:mcUse 8s ease-in-out infinite}
+.mcActive{animation:mcMove 8s cubic-bezier(.55,0,.21,1) infinite}
+.mcNext{animation:mcNext 8s ease-in-out infinite}`;
+
+// Match Overview's per-workspace 5-hour and weekly meters. The left
+// pointer follows the active row as its short-term allowance runs low.
+function workspaces(c){
+  const rail=(y,w,klass)=>at(14,y,1,rect(0,0,42,6,3,'#404b5e')+
+    '<rect class="'+klass+'" width="'+w+'" height="6" rx="3" fill="'+(klass==='mcNext'?'#60708a':c)+'"/>'+
+    rect(0,9,42,4,2,'#404b5e')+rect(0,9,y===2?23:34,4,2,'#eeb754'));
+  return rail(2,32,'mcQuota')+rail(24,39,'mcNext')+
+    '<g class="mcActive"><path d="M1 4l5 4.5L1 13" fill="none" stroke="#f3f6ff" stroke-width="3.7" stroke-linecap="round" stroke-linejoin="round"/></g>';
+}
+
 // Marks for the smaller utilities use a single stroke on a tinted square.
 const glyphs={
   chat:'M7 8H33V27H20L12 33V27H7ZM14 17h12',
@@ -90,8 +118,10 @@ const glyphs={
 
 // Repository, display name, accent, icon and the action shown during the update.
 const projects=new Map([
+  ['multi-codex',       ['Multi Codex',       '#9faaff','multi', workspaces]],
+  ['workspace-switcher',['Multi Codex',       '#9faaff','multi', workspaces]],
   ['notch-android',     ['Notch',             '#ffac80','notch', checklist]],
-  ['tf-track',          ['TF Track',          '#ff637b','tf',    ranks]],
+  ['tf-track',          ['TF TRACK',          '#ff637b','tf',    ranks]],
   ['click-lock',        ['Click Lock',        '#c2d4e6','lock',  keys]],
   ['mic-control-android',['Mic Control',      '#69d1bd','mic',   sliders]],
   ['pulsemute',         ['PulseMute',         '#ff9184','pulse', waveform]],

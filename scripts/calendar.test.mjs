@@ -288,3 +288,12 @@ test('Every header pixel reaches a unique position in the R and returns to the o
     assert.ok(to.has('210,140')&&!to.has('120,40')&&to.has('120,80'));
   }
 });
+
+test('Multi Codex keeps its workspace switch animation on either repository name',()=>{
+  const app=releasePreview('Multi-Codex');
+  assert.equal(app.name,'Multi Codex');
+  assert.equal(app.art,releasePreview('Workspace-Switcher').art);
+  assert.match(app.art,/mcQuota/);
+  assert.match(app.art,/mcActive/);
+  assert.ok(app.art.includes(app.tile));
+});

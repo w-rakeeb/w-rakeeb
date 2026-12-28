@@ -14,20 +14,27 @@ function surface(key,width,height){
 const windows=[
   ['pulse','PulseMute','PulseMute','Mic mute hotkeys'],
   ['dual','dual-steam','Dual Steam','Two Steam accounts'],
-  ['lock','click-lock','Click Lock','Keyboard & mouse lock']
+  ['lock','click-lock','Click Lock','Lock keys & mouse']
 ];
 const android=[
   ['notch','notch-android','Notch','Notes & reminders'],
-  ['tf','tf-track','TF Track','THE FINALS match log'],
+  ['tf','tf-track','TF TRACK','THE FINALS roster'],
   ['mic','mic-control-android','Mic Control','Floating mic switch']
 ];
+
+function platformMark(platform) {
+  const shape=platform==='Windows'
+    ? '<path fill="#a6b1be" d="M0 0h8v8H0zM10 0h8v8h-8zM0 10h8v8H0zM10 10h8v8h-8z"/>'
+    : '<path fill="none" stroke="#a6b1be" stroke-width="1.6" stroke-linecap="round" d="M5 6 3 2m10 4 2-4"/><path fill="#a6b1be" d="M-1 15a10 10 0 0 1 20 0Z"/><circle cx="5" cy="10" r="1.3"/><circle cx="13" cy="10" r="1.3"/>';
+  return at(27,87,1,shape);
+}
 
 function project([key,repo,name,caption],column,platform,root){
   // The two 22-unit gaps sit inside the links. Keep the artwork within
   // the original card surfaces, including the taller phone layout.
   const w=[330,340,330][column], x=[0,11,11][column], width=[319,318,319][column];
   const {art:demo,css}=demos[key]();
-  const large=mark(key,26,22,43)+title(83,54,name,27)+text(27,104,caption,21,muted)+
+  const large=mark(key,26,22,43)+(key==='tf'?text(83,54,name,27,paper,700):title(83,54,name,27))+platformMark(platform)+text(54,104,caption,21,muted)+
     at(236,33,.68,demo);
   const compact=mark(key,65,14,52)+at(166,6,.78,demo)+text(width/2,111,name,42,paper,600,'middle');
   const art=at(x,18,1,surface(key,width,134)+bySize(large,compact));

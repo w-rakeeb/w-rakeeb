@@ -1,5 +1,5 @@
 import {folder,folderCSS} from './folder.mjs';
-import {releaseCSS} from './releases.mjs';
+import {releaseCSS,workspaceCSS} from './releases.mjs';
 import {panel,frame,text,rect,dot,motion,arrow,bySize,paper,muted,at,icon,bg,link,repeat} from './ui.mjs';
 
 const month='Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
@@ -33,7 +33,7 @@ function spark(values){
   const cursor=points.map(([x,y],i)=>Math.round(i/Math.max(1,points.length-1)*75*100)/100+'%{transform:translate('+x+'px,'+y+'px)}').join('');
   const end=points.at(-1);
   return {drawing:'<defs><clipPath id="sweep"><rect class="window" width="432" height="50" y="-4"/></clipPath></defs>'+
-    graph+dot(peak[0],peak[1],4.7,'#ffb59b')+motion('runner',dot(0,0,5,'#ffe0ce'),null,'opacity="0"'),
+    graph+at(peak[0],peak[1],1,motion('peak','<circle r="6" fill="none" stroke="#ffb59b" stroke-width="1.7"/>',null,'opacity="0"'))+dot(peak[0],peak[1],4.7,'#ffb59b')+motion('runner',dot(0,0,5,'#ffe0ce'),null,'opacity="0"'),
     css:'@keyframes follow{'+cursor+'100%{transform:translate('+end[0]+'px,'+end[1]+'px)}}'};
 }
 
@@ -83,6 +83,7 @@ export function activity({weeks,total,active,year,longest}){
   const alt=year+' · '+label+' across '+active+' active days. Longest streak '+streak+'. '+span+' · '+recent+' contributions. Weekly peak '+Math.max(...values)+'.';
   return panel('calendar',1000,414,alt,at(0,24,1,body),
     graph.css+[
+      '@keyframes peak{0%,47%,100%{opacity:0;transform:scale(.9)}7%{opacity:.72}45%{opacity:0;transform:scale(2.25)}}.peak{animation:peak 4s ease-out infinite}',
       '@keyframes scan{0%,5%,100%{opacity:0}1%{opacity:.76}}',
       '@keyframes milestone{0%,10%,100%{opacity:0}1%,6%{opacity:1}}',
       '.scan{animation:scan 16s ease-out infinite}.milestone{animation:milestone 16s ease-in-out infinite}',
@@ -155,8 +156,8 @@ function releaseCard(project,i,apps,width,packages){
   const aggregate=fmt(packages.total)+' total download'+(packages.total===1?'':'s');
   function heading(mobile){
     const title=left?text(mobile?25:42,mobile?46:56,'Latest releases',mobile?39:30,paper,600):'';
-    const metric=right?text(width-(mobile?25:42),mobile?46:55,aggregate,
-      Math.min(mobile?32:23,Math.floor(294/estimate(aggregate))),muted,500,'end'):'';
+    const metric=right?text(width-(mobile?25:42),mobile?46:55,'All apps · '+aggregate.replace(' total',''),
+      Math.min(mobile?32:23,Math.floor(312/estimate('All apps · '+aggregate.replace(' total','')))),muted,500,'end'):'';
     return title+metric;
   }
   const offset=left?40:20;
@@ -164,7 +165,7 @@ function releaseCard(project,i,apps,width,packages){
   const small=heading(true)+at(width/2-53,62,.79,art)+copy(width/2,157,277,34,31,'middle');
   const phone=heading(true)+at(width/2-86,72,1.28,art)+copy(width/2,221,282,43,44,'middle');
   const content=strip(width,202,left,right)+bySize(big,small);
-  const css=releaseCSS+`
+  const css=releaseCSS+(name==='Multi Codex'?workspaceCSS:'')+`
     .stage1,.stage2,.install{animation-delay:-${[0,5.3,2.6][i]}s}`;
   const asset=panel(['latest','release-2','release-3'][i],width,220,
     'Latest releases · '+name+' '+tag+(count===null?'':' · '+fmt(count)+(count===1?' download':' downloads'))+(right?' · '+aggregate+' across all apps':''),at(0,18,1,content),css,{

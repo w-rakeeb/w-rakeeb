@@ -19,3 +19,5 @@ The W and R share a 25 × 15 grid. The same 180 pixels move between the initials
 The line above the calendar plots GitHub contributions per week in the current year. The highlighted peak marks the busiest week. When the scan reaches the date of each hundredth contribution, that cell briefly brightens. GitHub's public daily counts supply the calendar and the graph.
 
 Each version shows the download count of its app packages. The total aggregates published release packages across the same active, public, non-fork projects. Downloads include repeat downloads and updates. Filters in downloads.mjs exclude metadata, signatures, checksums, source snapshots, demos and documentation.
+
+The Multi Codex release miniature uses the [app icon](https://github.com/w-rakeeb/Multi-Codex/blob/main/Desktop/Web/app-icon.png). Its two rows illustrate an active workspace change, with blue five-hour and amber weekly allowance meters. All readings are illustrative. The peak ring marks the calendar’s highest weekly count.
